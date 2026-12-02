@@ -1402,6 +1402,22 @@ button {
 }
 
 /* Responsive */
+@media (max-width: 1340px) {
+  .wtg-nav-link {
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+
+  .wtg-search-wrap {
+    width: 115px;
+  }
+
+  .wtg-help-btn {
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 1024px) {
   .cards-grid-3,
   .reviews-grid {

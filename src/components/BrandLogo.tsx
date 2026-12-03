@@ -45,31 +45,19 @@ export function BrandLogo({ variant = 'light', size = 38 }: BrandLogoProps) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <BrandMark size={size} />
-      <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.05, whiteSpace: 'nowrap' }}>
-        <span
-          style={{
-            fontFamily: 'var(--wtg-font-heading, var(--wtg-font-sans))',
-            fontWeight: 800,
-            fontSize: 19,
-            color: titleColor,
-            letterSpacing: '-0.03em',
-          }}
-        >
-          way<span style={{ color: 'var(--wtg-amber, #2558D9)' }}>2</span>goa
-        </span>
-        <span
-          style={{
-            fontFamily: 'var(--wtg-font-sans)',
-            fontSize: 9.5,
-            fontWeight: 700,
-            color: variant === 'light' ? '#93C5FD' : 'var(--wtg-amber, #2354D1)',
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-          }}
-        >
-          Curated Goa Experiences
-        </span>
-      </div>
+      <span
+        style={{
+          fontFamily: 'var(--wtg-font-heading, var(--wtg-font-sans))',
+          fontWeight: 800,
+          fontSize: 21,
+          color: titleColor,
+          letterSpacing: '-0.03em',
+          lineHeight: 1,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        way<span style={{ color: 'var(--wtg-amber, #2558D9)' }}>2</span>goa
+      </span>
     </div>
   );
 }

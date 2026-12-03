@@ -99,12 +99,12 @@ function defaultStore(): array {
     return [
         'siteSettings' => [
             'homepage' => [
-                'eyebrow' => 'PURE GOA EXPERIENCES · A SUBSIDIARY OF GAME OF TRIPS',
-                'heroTitle' => 'Goa, Curated the Way Locals Live It.',
+                'eyebrow' => 'PURE GOA EXPERIENCES',
+                'heroTitle' => 'We Are Goa Specialists',
                 'heroSubtitle' => 'From Grand Island scuba reefs and Dudhsagar jungle safaris to Fontainhas heritage walks and luxury sunset yachts.',
-                'heroImage' => '/images/goa-gallery/beach-huts.webp',
+                'heroImage' => '/images/india-2026/paragliding-keri-beach__querim-beach-paragliding-goa__scuba-querim-with-watersports__v1.jpg',
                 'ctaPrimaryText' => 'Explore Goa Packages',
-                'ctaSecondaryText' => 'Help Me Pick',
+                'ctaSecondaryText' => 'Get Custom Quote',
                 'packagesSectionEyebrow' => 'GOA COMPLETE PACKAGES',
                 'packagesSectionTitle' => 'All-Inclusive Goa Holiday Packages',
                 'packagesSectionSubtitle' => 'Curated North & South Goa stays, airport transfers, and sightseeing bundled together.',

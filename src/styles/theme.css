@@ -476,7 +476,14 @@ button {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  animation: wtgSlowZoom 22s ease-in-out infinite alternate;
+  opacity: 0;
+  transition: opacity 1.4s ease-in-out;
+  animation: wtgSlowZoom 18s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+.editorial-hero-bg.is-active {
+  opacity: 1;
 }
 
 .editorial-hero-scrim {
@@ -1856,10 +1863,10 @@ button {
 /* Peakline Keyframes, Marquee, Manifesto Stickers & Monumental Footer */
 @keyframes wtgSlowZoom {
   0% {
-    transform: scale(1);
+    transform: scale(1) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.07);
+    transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
   }
 }
 
@@ -2112,12 +2119,12 @@ button {
 
 .footer-monumental-brand {
   font-family: var(--wtg-font-heading);
-  font-size: clamp(46px, 12.2vw, 152px);
+  font-size: clamp(54px, 14vw, 176px);
   font-weight: 900;
   letter-spacing: -0.045em;
   line-height: 0.88;
-  text-transform: uppercase;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 100%);
+  text-transform: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.14) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

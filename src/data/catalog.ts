@@ -376,11 +376,11 @@ export const THEME_PRESETS: ThemePreset[] = [
 
 export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
   homepage: {
-    eyebrow: 'PURE GOA EXPERIENCES · GAME OF TRIPS',
-    heroTitle: 'Goa, Curated the Way Locals Live It.',
+    eyebrow: 'PURE GOA EXPERIENCES',
+    heroTitle: 'We Are Goa Specialists',
     heroSubtitle:
       'From Grand Island scuba reefs and Dudhsagar jungle safaris to Fontainhas heritage walks and luxury sunset yachts.',
-    heroImage: `${BASE}images/goa-gallery/beach-huts.webp`,
+    heroImage: `${BASE}images/india-2026/paragliding-keri-beach__querim-beach-paragliding-goa__scuba-querim-with-watersports__v1.jpg`,
     ctaPrimaryText: 'Explore Goa Packages',
     ctaSecondaryText: 'Get Free Goa Quote',
     packagesSectionEyebrow: 'GOA COMPLETE PACKAGES',

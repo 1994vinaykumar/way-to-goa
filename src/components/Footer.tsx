@@ -114,7 +114,7 @@ export function Footer() {
 
         <div className="footer-monumental-wrap" aria-hidden="true">
           <div className="footer-monumental-brand">
-            {contact.brandName.toUpperCase()}
+            way2goa
           </div>
           <div className="footer-monumental-sticker">
             <img src={homepage.heroImage} alt="" loading="lazy" />

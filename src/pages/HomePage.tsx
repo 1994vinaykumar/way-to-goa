@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Compass,
-  MessageSquarePlus,
   Search,
   ShieldCheck,
   Star,
@@ -73,8 +72,24 @@ export function HomePage() {
     [packages]
   );
 
-  const featuredDrop = completePackages[0] || packages[0] || null;
-  const heroBgPhoto = featuredDrop?.image || homepage.heroImage;
+  const heroSlides = useMemo(
+    () => [
+      '/images/india-2026/paragliding-keri-beach__querim-beach-paragliding-goa__scuba-querim-with-watersports__v1.jpg',
+      '/images/india-2026/north-goa-ac-coach-tour__fort-aguada-lighthouse__north-goa-private-taxi__north-goa-beaches-forts-taxi__v1.jpg',
+      '/images/india-2026/goa-bliss__goa-watersports-parasailing__banner-goa-activities__v1.jpg',
+      '/images/india-2026/baga-5-watersports-combo__goa-baga-jetski-watersports__v2.jpg',
+      '/images/india-2026/scuba-watersports-combo__goa-grand-island-scuba-coral__scuba-diving-grand-island__v1.jpg',
+    ],
+    []
+  );
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroSlideIdx((idx) => (idx + 1) % heroSlides.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [heroSlides.length]);
 
   const filteredExperiences = useMemo(() => {
     const list =
@@ -104,24 +119,23 @@ export function HomePage() {
     <div>
       <Header />
 
-      {/* 1. Crisp Natural Goa Hero + Search Bar + Lead CTA + Clean Trust Bar */}
+      {/* 1. Bright Sunny Animated Goa Hero + Search Bar + Clean Trust Bar */}
       <div className="editorial-hero-wrapper">
         <div className="editorial-hero-frame">
           <section className="editorial-hero" aria-label="way2goa Hero">
-            <img
-              src={heroBgPhoto}
-              alt={homepage.heroTitle}
-              className="editorial-hero-bg"
-            />
+            {heroSlides.map((src, idx) => (
+              <img
+                key={src}
+                src={src}
+                alt={homepage.heroTitle}
+                className={`editorial-hero-bg ${idx === heroSlideIdx ? 'is-active' : ''}`}
+              />
+            ))}
             <div className="editorial-hero-scrim" />
 
             <div className="hero-grid-inner">
               <div className="editorial-hero-content">
-                <div className="editorial-hero-eyebrow" style={{ color: '#ffffff' }}>
-                  {homepage.eyebrow}
-                </div>
                 <h1 className="editorial-hero-title">{homepage.heroTitle}</h1>
-                <div className="editorial-hero-rule" />
                 <p className="editorial-hero-desc">{homepage.heroSubtitle}</p>
 
                 <div className="hero-search-row">
@@ -139,53 +153,34 @@ export function HomePage() {
                       <ArrowUpRight size={14} />
                     </button>
                   </form>
-
-                  <button
-                    type="button"
-                    className="cta-pill-peak"
-                    onClick={() => {
-                      trackEvent('click', '/', 'Hero Lead Form Button');
-                      setShowQuoteModal(true);
-                    }}
-                  >
-                    <MessageSquarePlus size={15} color="var(--wtg-primary-btn-bg)" />
-                    <span>Get Free Goa Quote</span>
-                    <span className="cta-circle-arrow">
-                      <ArrowUpRight size={15} />
-                    </span>
-                  </button>
-                </div>
-
-                <div className="hero-jump-links" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>
-                  <span>Popular:</span>
-                  <Link to="/collections/goa-complete-packages">Goa Complete Packages</Link>
-                  <Link to="/collections/goa-activity-packages">Goa Activity Packages</Link>
-                  <Link to="/contact-us">Contact {contact.parentCompany}</Link>
                 </div>
               </div>
 
               <div className="hero-glass-stack">
-                {featuredDrop && (
-                  <Link
-                    to={`/tours/${featuredDrop.slug}`}
-                    className="hero-glass-widget"
-                    onClick={() => trackEvent('click', `/tours/${featuredDrop.slug}`, 'Hero Featured Drop')}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#e2e8f0' }}>
-                        TOP GOA PACKAGE
-                      </span>
-                      <ArrowUpRight size={15} color="#ffffff" />
-                    </div>
-                    <div style={{ fontWeight: 800, fontSize: 15.5, lineHeight: 1.25, marginBottom: 4 }}>
-                      {featuredDrop.title}
-                    </div>
-                    <div style={{ fontSize: 12.5, color: 'rgba(241, 245, 249, 0.9)', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>{featuredDrop.duration}</span>
-                      <strong style={{ color: '#ffffff' }}>From ₹{featuredDrop.price.toLocaleString('en-IN')}</strong>
-                    </div>
-                  </Link>
-                )}
+                {(completePackages[0] || packages[0]) && (() => {
+                  const featuredDrop = completePackages[0] || packages[0];
+                  return (
+                    <Link
+                      to={`/tours/${featuredDrop.slug}`}
+                      className="hero-glass-widget"
+                      onClick={() => trackEvent('click', `/tours/${featuredDrop.slug}`, 'Hero Featured Drop')}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#e2e8f0' }}>
+                          TOP GOA PACKAGE
+                        </span>
+                        <ArrowUpRight size={15} color="#ffffff" />
+                      </div>
+                      <div style={{ fontWeight: 800, fontSize: 15.5, lineHeight: 1.25, marginBottom: 4 }}>
+                        {featuredDrop.title}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: 'rgba(241, 245, 249, 0.9)', display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{featuredDrop.duration}</span>
+                        <strong style={{ color: '#ffffff' }}>From ₹{featuredDrop.price.toLocaleString('en-IN')}</strong>
+                      </div>
+                    </Link>
+                  );
+                })()}
 
                 <div className="hero-glass-widget delayed">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -244,10 +239,6 @@ export function HomePage() {
       <section className="section-wrap white">
         <div className="container">
           <div className="section-head-center" data-reveal>
-            <div className="section-eyebrow">
-              <span className="section-eyebrow-dot" />
-              <span>(01) 100% PURE GOA</span>
-            </div>
             <h2 className="section-title">{renderTwoToneTitle('Explore Goa Your Way.')}</h2>
             <p className="section-serif-sub" style={{ margin: '0 auto' }}>
               Every package and activity is curated exclusively for Goa and bookable online.
@@ -327,10 +318,6 @@ export function HomePage() {
           <div className="container">
             <div className="section-head-row" data-reveal>
               <div>
-                <div className="section-eyebrow">
-                  <span className="section-eyebrow-dot" />
-                  <span>(02) {homepage.packagesSectionEyebrow}</span>
-                </div>
                 <h2 className="section-title">{renderTwoToneTitle(homepage.packagesSectionTitle)}</h2>
                 <p className="section-serif-sub">{homepage.packagesSectionSubtitle}</p>
               </div>
@@ -353,10 +340,6 @@ export function HomePage() {
           <div className="container">
             <div className="section-head-row" data-reveal>
               <div>
-                <div className="section-eyebrow">
-                  <span className="section-eyebrow-dot" />
-                  <span>(03) {homepage.activitiesSectionEyebrow}</span>
-                </div>
                 <h2 className="section-title">{renderTwoToneTitle(homepage.activitiesSectionTitle)}</h2>
                 <p className="section-serif-sub">{homepage.activitiesSectionSubtitle}</p>
               </div>
@@ -378,10 +361,6 @@ export function HomePage() {
         <div className="container">
           <div className="section-head-row" data-reveal>
             <div>
-              <div className="section-eyebrow">
-                <span className="section-eyebrow-dot" />
-                <span>(04) PURE GOA REGIONS</span>
-              </div>
               <h2 className="section-title">{renderTwoToneTitle(homepage.regionsTitle)}</h2>
               <p className="section-serif-sub">{homepage.regionsSubtitle}</p>
             </div>
@@ -427,10 +406,6 @@ export function HomePage() {
       <section className="section-wrap white">
         <div className="container">
           <div className="section-head-center" data-reveal>
-            <div className="section-eyebrow">
-              <span className="section-eyebrow-dot" />
-              <span>(05) BY {contact.parentCompany.toUpperCase()}</span>
-            </div>
             <h2 className="section-title">{renderTwoToneTitle(homepage.aboutHeadline)}</h2>
             <p style={{ color: 'var(--wtg-muted)', fontSize: 15.5 }}>{homepage.aboutBody}</p>
           </div>

@@ -60,7 +60,7 @@ export function HomePage() {
 
       {/* 1. Customizable Pure-Goa Editorial Hero + Trust Bar */}
       <div className="editorial-hero-wrapper">
-        <section className="editorial-hero" aria-label="Way To Goa Hero">
+        <section className="editorial-hero" aria-label="way2goa Hero">
           <img
             src={homepage.heroImage}
             alt={homepage.heroTitle}
@@ -288,7 +288,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 6. About & Why Book With Way To Goa */}
+      {/* 6. About & Why Book With way2goa */}
       <section className="section-wrap white">
         <div className="container">
           <div className="section-head-center">

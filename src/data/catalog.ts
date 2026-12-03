@@ -432,7 +432,7 @@ export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
     ],
     aboutHeadline: 'Your Dedicated Pure-Goa Travel Partner',
     aboutBody:
-      'Way To Goa is the dedicated Goa experiences division of Game of Trips, connecting travellers directly with vetted Goa boat captains, PADI dive teams, heritage guides, and handpicked resorts.',
+      'way2goa is the dedicated Goa experiences division of Game of Trips, connecting travellers directly with vetted Goa boat captains, PADI dive teams, heritage guides, and handpicked resorts.',
     footerTagline: 'Pure Goa complete holidays & activity packages powered by Game of Trips.',
   },
   theme: {
@@ -440,7 +440,7 @@ export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
     ...THEME_PRESETS[0].theme,
   },
   contact: {
-    brandName: 'Way To Goa',
+    brandName: 'way2goa',
     parentCompany: 'Game of Trips',
     parentUrl: 'https://gameoftrips.in',
     proprietor: 'Vinay',
@@ -479,8 +479,8 @@ export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
     enabled: true,
     notifyEmail: 'admin@gameoftrips.in',
     ccEmail: '',
-    fromName: 'Way To Goa · Game of Trips',
-    subjectPrefix: '[Way To Goa]',
+    fromName: 'way2goa · Game of Trips',
+    subjectPrefix: '[way2goa]',
     notifyOnInquiry: true,
     notifyOnBooking: true,
     notifyOnPayment: true,
@@ -494,7 +494,7 @@ export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
     adminAlertNumber: '919650222355',
     autoSendToCustomer: true,
     inquiryTemplate:
-      'Hi {{name}}, thanks for enquiring with Way To Goa about {{package}}! Our Goa team will reach out shortly.',
+      'Hi {{name}}, thanks for enquiring with way2goa about {{package}}! Our Goa team will reach out shortly.',
     bookingTemplate:
       'Confirmed! Booking {{ref}} for {{package}} on {{date}}. Paid: ₹{{paid}}. Support: +91 99534 20404.',
     paymentTemplate:
@@ -531,7 +531,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'Water visibility windows, why non-swimmers can dive safely, and what to pack for your morning boat trip.',
     content: [
       'From October through May, Goa’s Arabian Sea settles into calm, clear currents ideal for beginner and certified divers alike.',
-      'With Way To Goa, every Grand Island dive starts with a patient shallow-water briefing by PADI-certified instructors, ensuring even complete non-swimmers feel relaxed underwater.',
+      'With way2goa, every Grand Island dive starts with a patient shallow-water briefing by PADI-certified instructors, ensuring even complete non-swimmers feel relaxed underwater.',
       'Pack swimwear, a quick-dry towel, and reef-safe sunscreen—the boat crew takes care of gear, GoPro filming, and lunch.',
     ],
   },

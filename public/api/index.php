@@ -85,6 +85,11 @@ function maskSecret(string $val): string {
     return str_repeat('•', 8) . substr($val, -4);
 }
 
+function cleanStr(mixed $val, int $max = 120): string {
+    $text = trim(strip_tags((string)$val));
+    return function_exists('mb_substr') ? mb_substr($text, 0, $max, 'UTF-8') : substr($text, 0, $max);
+}
+
 function isMaskedSecret(string $val): bool {
     return $val === '' || str_contains($val, '•');
 }
@@ -145,7 +150,7 @@ function defaultStore(): array {
                     ['value' => 'RAZORPAY', 'label' => 'Secure Online Booking'],
                 ],
                 'aboutHeadline' => 'Your Dedicated Pure-Goa Travel Partner',
-                'aboutBody' => 'Way To Goa (way2goa.in) is a dedicated pure-Goa subsidiary of Game of Trips (gameoftrips.in), connecting travellers directly with vetted Goa boat captains, PADI dive teams, heritage guides, and handpicked resorts.',
+                'aboutBody' => 'way2goa (way2goa.in) is a dedicated pure-Goa subsidiary of Game of Trips (gameoftrips.in), connecting travellers directly with vetted Goa boat captains, PADI dive teams, heritage guides, and handpicked resorts.',
                 'footerTagline' => 'Pure Goa complete holidays & activity packages — a subsidiary of Game of Trips (gameoftrips.in).',
             ],
             'theme' => [
@@ -172,7 +177,7 @@ function defaultStore(): array {
                 'cardStyle' => 'elevated',
             ],
             'contact' => [
-                'brandName' => 'Way To Goa',
+                'brandName' => 'way2goa',
                 'parentCompany' => 'Game of Trips',
                 'parentUrl' => 'https://gameoftrips.in',
                 'proprietor' => 'Vinay',
@@ -207,8 +212,8 @@ function defaultStore(): array {
                 'enabled' => true,
                 'notifyEmail' => 'admin@gameoftrips.in',
                 'ccEmail' => '',
-                'fromName' => 'Way To Goa · Game of Trips',
-                'subjectPrefix' => '[Way To Goa]',
+                'fromName' => 'way2goa · Game of Trips',
+                'subjectPrefix' => '[way2goa]',
                 'notifyOnInquiry' => true,
                 'notifyOnBooking' => true,
                 'notifyOnPayment' => true,
@@ -221,7 +226,7 @@ function defaultStore(): array {
                 'accessToken' => '',
                 'adminAlertNumber' => '919650222355',
                 'autoSendToCustomer' => true,
-                'inquiryTemplate' => 'Hi {{name}}, thanks for enquiring with Way To Goa about {{package}}! Our Goa team will reach out shortly.',
+                'inquiryTemplate' => 'Hi {{name}}, thanks for enquiring with way2goa about {{package}}! Our Goa team will reach out shortly.',
                 'bookingTemplate' => 'Confirmed! Booking {{ref}} for {{package}} on {{date}}. Paid: ₹{{paid}}. Support: +91 99534 20404.',
                 'paymentTemplate' => 'Payment of ₹{{paid}} received for {{package}} ({{ref}}). Balance due at check-in: ₹{{balance}}.',
             ],
@@ -360,8 +365,8 @@ function sendAlertEmail(array $settings, string $subject, string $body): void {
     if (empty($cfg['enabled']) || empty($cfg['notifyEmail'])) return;
     $to = filter_var($cfg['notifyEmail'], FILTER_VALIDATE_EMAIL);
     if (!$to) return;
-    $prefix = trim((string)($cfg['subjectPrefix'] ?? '[Way To Goa]'));
-    $fromName = preg_replace('/[\r\n]+/', ' ', trim((string)($cfg['fromName'] ?? 'Way To Goa')));
+    $prefix = trim((string)($cfg['subjectPrefix'] ?? '[way2goa]'));
+    $fromName = preg_replace('/[\r\n]+/', ' ', trim((string)($cfg['fromName'] ?? 'way2goa')));
     $headers = "From: {$fromName} <noreply@way2goa.in>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
     if (!empty($cfg['ccEmail']) && filter_var($cfg['ccEmail'], FILTER_VALIDATE_EMAIL)) {
         $headers .= "Cc: {$cfg['ccEmail']}\r\n";
@@ -990,13 +995,13 @@ if ($action === 'save_settings' && $method === 'POST') {
             }
         }
         if (isset($incomingTheme['presetId'])) {
-            $cleanTheme['presetId'] = sanitizeText($incomingTheme['presetId'], 64);
+            $cleanTheme['presetId'] = cleanStr($incomingTheme['presetId'], 64);
         }
         if (isset($incomingTheme['vibeName'])) {
-            $cleanTheme['vibeName'] = sanitizeText($incomingTheme['vibeName'], 80);
+            $cleanTheme['vibeName'] = cleanStr($incomingTheme['vibeName'], 80);
         }
         if (isset($incomingTheme['vibeTagline'])) {
-            $cleanTheme['vibeTagline'] = sanitizeText($incomingTheme['vibeTagline'], 120);
+            $cleanTheme['vibeTagline'] = cleanStr($incomingTheme['vibeTagline'], 120);
         }
         if (isset($incomingTheme['heroTint']) && preg_match('/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/', trim((string)$incomingTheme['heroTint']))) {
             $cleanTheme['heroTint'] = trim((string)$incomingTheme['heroTint']);

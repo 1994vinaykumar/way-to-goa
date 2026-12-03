@@ -275,7 +275,7 @@ export function BookingPage() {
             flexWrap: 'wrap',
           }}
         >
-          <Link to="/" aria-label="Way To Goa Home">
+          <Link to="/" aria-label="way2goa Home">
             <BrandLogo variant="light" />
           </Link>
           <div style={{ fontSize: 15.5, fontWeight: 700, color: '#e2e8f0' }}>{tour.title}</div>

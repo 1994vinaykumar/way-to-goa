@@ -153,7 +153,13 @@ export function AdminPage() {
         ...options,
         headers,
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Record<string, any> = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = { ok: false, error: `Server error (${res.status})` };
+      }
       if (res.status === 401) {
         localStorage.removeItem('wtg_admin_token');
         setToken('');
@@ -202,7 +208,13 @@ export function AdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Record<string, any> = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = { ok: false, error: `Server error (${res.status})` };
+      }
       if (!res.ok || !data.ok) {
         setLoginError(data.error || 'Login failed');
         return;
@@ -260,7 +272,7 @@ export function AdminPage() {
     setPackages(data.packages);
     setEditingPkg(null);
     await refreshPublic();
-    notify('Package published to Way To Goa!');
+    notify('Package published to way2goa!');
   };
 
   const handleDeletePackage = async (id: string) => {
@@ -463,7 +475,7 @@ export function AdminPage() {
   if (loadingDash || !siteSettings) {
     return (
       <div style={{ padding: 60, textAlign: 'center', fontFamily: 'var(--wtg-font-sans)' }}>
-        Loading Way To Goa Admin Panel...
+        Loading way2goa Admin Panel...
       </div>
     );
   }

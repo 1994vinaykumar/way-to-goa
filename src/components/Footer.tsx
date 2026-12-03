@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone } from 'lucide-react';
-import { BRAND } from '../data/catalog';
+import { useSite } from '../context/SiteContext';
 import { BrandLogo } from './BrandLogo';
 
 export function Footer() {
+  const { settings } = useSite();
+  const { contact, homepage } = settings;
+
   return (
     <footer className="wtg-footer">
       <div className="container">
@@ -11,82 +14,82 @@ export function Footer() {
           <div>
             <BrandLogo variant="light" />
             <p style={{ fontSize: 14, color: '#94a3b8', marginTop: 14, maxWidth: 320 }}>
-              A dedicated Goa experiences division of{' '}
+              {homepage.footerTagline} Operated by{' '}
               <a
-                href={BRAND.parentUrl}
+                href={contact.parentUrl}
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: '#fbbf24', fontWeight: 700 }}
+                style={{ color: 'var(--wtg-amber)', fontWeight: 700 }}
               >
-                {BRAND.parentCompany}
+                {contact.parentCompany}
               </a>
-              — crafting scuba dives, Fontainhas walks, yacht charters, and resort stays with
-              transparent pricing.
+              .
             </p>
             <div style={{ fontSize: 12.5, color: '#94a3b8', marginTop: 10 }}>
-              GSTIN: <strong style={{ color: '#e2e8f0' }}>{BRAND.gstin}</strong>
+              GSTIN: <strong style={{ color: '#e2e8f0' }}>{contact.gstin}</strong>
             </div>
           </div>
 
           <div>
-            <div className="footer-col-title">Experiences</div>
+            <div className="footer-col-title">Goa Offerings</div>
             <div className="footer-links-col">
-              <Link to="/collections/activities">All Goa Activities</Link>
-              <Link to="/collections/scuba-diving">Scuba &amp; Water Sports</Link>
-              <Link to="/collections/offbeat-goa-trip">Offbeat Goa Trails</Link>
-              <Link to="/collections/3n-4d-goa-packages">3N/4D Resort Packages</Link>
-              <Link to="/collections/yacht">Luxury Yacht Charters</Link>
-              <Link to="/collections/explore-karnataka">Karnataka Extensions</Link>
+              <Link to="/collections/goa-complete-packages">Goa Complete Packages</Link>
+              <Link to="/collections/goa-activity-packages">Goa Activity Packages</Link>
+              <Link to="/search?q=North%20Goa">North Goa</Link>
+              <Link to="/search?q=South%20Goa">South Goa</Link>
+              <Link to="/search?q=Islands">Grand Island &amp; Sea</Link>
             </div>
           </div>
 
           <div>
             <div className="footer-col-title">Company</div>
             <div className="footer-links-col">
-              <Link to="/about-us">About {BRAND.name}</Link>
-              <Link to="/blog">Travel Journal</Link>
+              <Link to="/about-us">About {contact.brandName}</Link>
+              <Link to="/blog">Goa Journal</Link>
               <Link to="/contact-us">Contact Us</Link>
-              <Link to="/become-an-agent">Partner With Us</Link>
               <Link to="/cancellation-policy">Cancellation Policy</Link>
               <Link to="/privacy-policy">Privacy &amp; Terms</Link>
+              <Link to="/admin" style={{ color: 'var(--wtg-amber)', fontWeight: 700 }}>
+                Admin Panel →
+              </Link>
             </div>
           </div>
 
           <div>
-            <div className="footer-col-title">{BRAND.parentCompany} Offices &amp; Desk</div>
+            <div className="footer-col-title">{contact.parentCompany} Offices &amp; Desk</div>
             <div className="footer-links-col" style={{ fontSize: 13.5 }}>
-              <a href={`tel:${BRAND.phone.replace(/\s+/g, '')}`} style={{ display: 'flex', gap: 8 }}>
-                <Phone size={15} color="#d99b26" />
-                <span>Goa Desk: {BRAND.phone}</span>
+              <a href={`tel:${contact.phone.replace(/\s+/g, '')}`} style={{ display: 'flex', gap: 8 }}>
+                <Phone size={15} color="var(--wtg-amber)" />
+                <span>Goa Desk: {contact.phone}</span>
               </a>
               <a
-                href={`tel:${BRAND.secondaryPhone.replace(/\s+/g, '')}`}
+                href={`tel:${contact.secondaryPhone.replace(/\s+/g, '')}`}
                 style={{ display: 'flex', gap: 8 }}
               >
-                <Phone size={15} color="#d99b26" />
-                <span>Bookings: {BRAND.secondaryPhone}</span>
+                <Phone size={15} color="var(--wtg-amber)" />
+                <span>Bookings: {contact.secondaryPhone}</span>
               </a>
-              <a href={`mailto:${BRAND.email}`} style={{ display: 'flex', gap: 8 }}>
-                <Mail size={15} color="#d99b26" />
-                <span>{BRAND.email}</span>
+              <a href={`mailto:${contact.email}`} style={{ display: 'flex', gap: 8 }}>
+                <Mail size={15} color="var(--wtg-amber)" />
+                <span>{contact.email}</span>
               </a>
               <a
-                href={BRAND.headOffice.mapsUrl}
+                href={contact.headOfficeMapsUrl}
                 target="_blank"
                 rel="noreferrer"
                 style={{ display: 'flex', gap: 8, color: '#94a3b8' }}
               >
-                <MapPin size={16} color="#d99b26" style={{ flexShrink: 0, marginTop: 3 }} />
-                <span>Delhi HQ: {BRAND.headOffice.address}</span>
+                <MapPin size={16} color="var(--wtg-amber)" style={{ flexShrink: 0, marginTop: 3 }} />
+                <span>{contact.headOfficeTitle}: {contact.headOfficeAddress}</span>
               </a>
               <a
-                href={BRAND.branchOffice.mapsUrl}
+                href={contact.branchOfficeMapsUrl}
                 target="_blank"
                 rel="noreferrer"
                 style={{ display: 'flex', gap: 8, color: '#94a3b8' }}
               >
-                <MapPin size={16} color="#d99b26" style={{ flexShrink: 0, marginTop: 3 }} />
-                <span>Surat Branch: {BRAND.branchOffice.address}</span>
+                <MapPin size={16} color="var(--wtg-amber)" style={{ flexShrink: 0, marginTop: 3 }} />
+                <span>{contact.branchOfficeTitle}: {contact.branchOfficeAddress}</span>
               </a>
             </div>
           </div>
@@ -94,8 +97,8 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>
-            © {BRAND.year} {BRAND.name} · {BRAND.parentCompany} (Proprietor: {BRAND.proprietor}) ·
-            GSTIN {BRAND.gstin}
+            © 2026 {contact.brandName} · {contact.parentCompany} (Proprietor: {contact.proprietor})
+            · GSTIN {contact.gstin}
           </span>
           <div style={{ display: 'flex', gap: 18 }}>
             <Link to="/terms-and-conditions">Terms</Link>

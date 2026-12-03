@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Compass, Sparkles, Star, X } from 'lucide-react';
-import { TOURS } from '../data/catalog';
+import { useSite } from '../context/SiteContext';
 import { AudienceTag } from '../types/travel';
 
 interface HelpMePickModalProps {
@@ -9,32 +9,19 @@ interface HelpMePickModalProps {
 }
 
 export function HelpMePickModal({ onClose }: HelpMePickModalProps) {
+  const { packages } = useSite();
   const [who, setWho] = useState<AudienceTag>('couples');
-  const [vibe, setVibe] = useState<'water' | 'offbeat' | 'allround'>('allround');
+  const [pkgType, setPkgType] = useState<'all' | 'complete_package' | 'activity_package'>('all');
 
   const recommendations = useMemo(() => {
-    return TOURS.filter((tour) => {
-      const matchesWho = tour.audienceTags.includes(who);
-      if (vibe === 'water') {
-        return (
-          matchesWho &&
-          (tour.collectionSlugs.includes('scuba-diving') ||
-            tour.collectionSlugs.includes('cruises-in-goa') ||
-            tour.collectionSlugs.includes('yacht'))
-        );
-      }
-      if (vibe === 'offbeat') {
-        return (
-          matchesWho &&
-          (tour.collectionSlugs.includes('offbeat-goa-trip') ||
-            tour.collectionSlugs.includes('explore-karnataka'))
-        );
-      }
-      return matchesWho;
-    })
-      .sort((a, b) => b.popularityScore - a.popularityScore)
+    return packages
+      .filter((p) => {
+        const matchesWho = p.audienceTags.length === 0 || p.audienceTags.includes(who);
+        const matchesType = pkgType === 'all' || p.type === pkgType;
+        return matchesWho && matchesType;
+      })
       .slice(0, 3);
-  }, [who, vibe]);
+  }, [packages, who, pkgType]);
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Help Me Pick">
@@ -62,18 +49,18 @@ export function HelpMePickModal({ onClose }: HelpMePickModalProps) {
 
         <div className="section-eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Sparkles size={14} />
-          <span>GOA TRIP MATCHMAKER</span>
+          <span>PURE GOA MATCHMAKER</span>
         </div>
         <h3 style={{ fontSize: 25, fontWeight: 800, marginBottom: 4 }}>
-          Find Your Ideal Goa Experience
+          Find Your Ideal Goa Plan
         </h3>
         <p style={{ color: 'var(--wtg-muted)', fontSize: 14.5, marginBottom: 20 }}>
-          Pick your group and mood to see our highest-rated matches instantly.
+          Filter live Goa Complete Packages and Goa Activity Packages tailored to your group.
         </p>
 
         <div style={{ marginBottom: 18 }}>
           <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>
-            1. Who is travelling?
+            1. Who is travelling to Goa?
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(
@@ -99,19 +86,19 @@ export function HelpMePickModal({ onClose }: HelpMePickModalProps) {
 
         <div style={{ marginBottom: 22 }}>
           <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 8 }}>
-            2. What&apos;s your Goa mood?
+            2. Package Category
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {[
-              { id: 'allround', label: 'Best of Everything' },
-              { id: 'water', label: 'Scuba, Yachts & Water' },
-              { id: 'offbeat', label: 'Offbeat & Culture' },
+              { id: 'all', label: 'Everything in Goa' },
+              { id: 'complete_package', label: 'Goa Complete Packages' },
+              { id: 'activity_package', label: 'Goa Activity Packages' },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setVibe(item.id as 'water' | 'offbeat' | 'allround')}
-                className={`audience-pill ${vibe === item.id ? 'active' : ''}`}
+                onClick={() => setPkgType(item.id as typeof pkgType)}
+                className={`audience-pill ${pkgType === item.id ? 'active' : ''}`}
                 style={{ padding: '7px 16px', fontSize: 12 }}
               >
                 {item.label}
@@ -121,12 +108,15 @@ export function HelpMePickModal({ onClose }: HelpMePickModalProps) {
         </div>
 
         <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 10 }}>
-          Top Matches for You
+          Matching Goa Packages
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {recommendations.length === 0 ? (
-            <div style={{ padding: 16, background: '#f8fafc', borderRadius: 10 }}>
-              <Compass size={20} /> Try &ldquo;Best of Everything&rdquo; for more curated Goa picks.
+            <div style={{ padding: 18, background: '#f8fafc', borderRadius: 10, fontSize: 14 }}>
+              <Compass size={18} style={{ display: 'inline', marginRight: 6 }} />
+              {packages.length === 0
+                ? 'No Goa packages have been published yet. Add packages inside the Admin Panel!'
+                : 'Try switching filters to see more Goa packages.'}
             </div>
           ) : (
             recommendations.map((tour) => (

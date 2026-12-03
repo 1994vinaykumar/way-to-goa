@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Clock, Heart, MapPin, Star } from 'lucide-react';
-import { Tour } from '../types/travel';
+import { PackageItem } from '../types/travel';
 import { useWishlist } from '../context/WishlistContext';
+import { useSite } from '../context/SiteContext';
 
 interface TourCardProps {
-  tour: Tour;
+  tour: PackageItem;
 }
 
 export function TourCard({ tour }: TourCardProps) {
   const [imgIdx, setImgIdx] = useState(0);
   const { isSaved, toggleSaved } = useWishlist();
+  const { trackEvent } = useSite();
   const saved = isSaved(tour.id);
 
   const photos = tour.gallery.length > 0 ? tour.gallery : [tour.image];
@@ -22,7 +24,11 @@ export function TourCard({ tour }: TourCardProps) {
   return (
     <article className="modern-card">
       <div className="modern-card-media">
-        <Link to={`/tours/${tour.slug}`} style={{ display: 'block', height: '100%' }}>
+        <Link
+          to={`/tours/${tour.slug}`}
+          style={{ display: 'block', height: '100%' }}
+          onClick={() => trackEvent('click', `/tours/${tour.slug}`, tour.title)}
+        >
           <img src={photos[imgIdx]} alt={tour.title} loading="lazy" />
         </Link>
 
@@ -77,12 +83,15 @@ export function TourCard({ tour }: TourCardProps) {
       <div className="modern-card-body">
         <div className="card-meta-row">
           <span className="card-location-txt">
-            <MapPin size={12} color="#d99b26" />
+            <MapPin size={12} color="var(--wtg-amber)" />
             <span>{tour.location}</span>
           </span>
 
           <div className="card-chips">
-            {tour.categoryChips.slice(0, 2).map((chip) => (
+            <span className="card-chip">
+              {tour.type === 'complete_package' ? 'COMPLETE PKG' : 'ACTIVITY'}
+            </span>
+            {tour.categoryChips.slice(0, 1).map((chip) => (
               <span key={chip} className="card-chip">
                 {chip}
               </span>
@@ -91,7 +100,12 @@ export function TourCard({ tour }: TourCardProps) {
         </div>
 
         <h3 className="modern-card-title">
-          <Link to={`/tours/${tour.slug}`}>{tour.title}</Link>
+          <Link
+            to={`/tours/${tour.slug}`}
+            onClick={() => trackEvent('click', `/tours/${tour.slug}`, tour.title)}
+          >
+            {tour.title}
+          </Link>
         </h3>
 
         <p className="modern-card-hook">{tour.hook}</p>
@@ -116,8 +130,12 @@ export function TourCard({ tour }: TourCardProps) {
             </div>
           </div>
 
-          <Link to={`/tours/${tour.slug}`} className="card-cta-dark">
-            {tour.bookingMode === 'book' ? 'Book Now' : 'View Details'}
+          <Link
+            to={`/tours/${tour.slug}`}
+            className="card-cta-dark"
+            onClick={() => trackEvent('click', `/tours/${tour.slug}`, tour.title)}
+          >
+            {tour.sellable ? 'Book Now' : 'View Details'}
           </Link>
         </div>
       </div>

@@ -2,76 +2,62 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { TourCard } from '../components/TourCard';
-import { COLLECTIONS, TOURS } from '../data/catalog';
+import { useSite } from '../context/SiteContext';
 
 export function SearchPage() {
   const [params] = useSearchParams();
+  const { packages } = useSite();
   const query = (params.get('q') ?? '').trim();
   const q = query.toLowerCase();
 
   const matchingTours = q
-    ? TOURS.filter(
+    ? packages.filter(
         (t) =>
           t.title.toLowerCase().includes(q) ||
-          (t.location && t.location.toLowerCase().includes(q)) ||
-          t.overview.some((o) => o.toLowerCase().includes(q)) ||
-          t.collectionSlugs.some((s) => s.includes(q))
+          t.location.toLowerCase().includes(q) ||
+          t.region.toLowerCase().includes(q) ||
+          t.hook.toLowerCase().includes(q)
       )
-    : TOURS;
-
-  const matchingCollections = q
-    ? COLLECTIONS.filter((c) => c.title.toLowerCase().includes(q))
-    : [];
+    : packages;
 
   return (
     <div>
       <Header />
 
-      <div className="container" style={{ padding: '36px 20px 64px' }}>
-        <div className="breadcrumb-bar" style={{ paddingTop: 0 }}>
-          <Link to="/">Home</Link> &gt; <span>Search</span>
+      <div className="container" style={{ padding: '38px 24px 72px' }}>
+        <div style={{ fontSize: 13, color: 'var(--wtg-muted)', marginBottom: 10 }}>
+          <Link to="/">Home</Link> / <span>Search Goa</span>
         </div>
 
-        <h1 style={{ fontSize: 30, marginBottom: 8 }}>
-          {query ? `Search results for "${query}"` : 'All Goa Tours & Packages'}
+        <h1 className="section-title" style={{ marginBottom: 6 }}>
+          {query ? `Goa Results for "${query}"` : 'All Goa Packages & Activities'}
         </h1>
-        <p style={{ color: '#666', marginBottom: 26 }}>
-          Found {matchingTours.length} {matchingTours.length === 1 ? 'experience' : 'experiences'}
-          {matchingCollections.length > 0 ? ` and ${matchingCollections.length} collections` : ''}.
+        <p style={{ color: 'var(--wtg-muted)', marginBottom: 26 }}>
+          Showing {matchingTours.length} {matchingTours.length === 1 ? 'result' : 'results'}.
         </p>
 
-        {matchingCollections.length > 0 && (
-          <div style={{ marginBottom: 30, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            {matchingCollections.map((c) => (
-              <Link
-                key={c.slug}
-                to={`/collections/${c.slug}`}
-                style={{
-                  border: '1px solid var(--wtg-primary)',
-                  padding: '8px 16px',
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                {c.title} ({c.tourCountDisplay} Tours) →
-              </Link>
-            ))}
-          </div>
-        )}
-
         {matchingTours.length === 0 ? (
-          <div style={{ padding: '40px 20px', textAlign: 'center', background: '#f8fafc' }}>
-            <h3>No exact matches found</h3>
-            <p style={{ color: '#555', marginBottom: 18 }}>
-              Try searching for &ldquo;scuba&rdquo;, &ldquo;honeymoon&rdquo;, &ldquo;dudhsagar&rdquo;,
-              &ldquo;taxi&rdquo;, or browse our top activities.
+          <div
+            style={{
+              background: '#ffffff',
+              border: '1px solid var(--wtg-border)',
+              borderRadius: 14,
+              padding: 40,
+              textAlign: 'center',
+            }}
+          >
+            <h3>No Goa packages matched right now</h3>
+            <p style={{ color: 'var(--wtg-muted)', marginBottom: 18 }}>
+              {packages.length === 0
+                ? 'No Goa packages are published yet—add Goa Complete Packages or Activity Packages from the Admin Panel.'
+                : 'Try searching for North Goa, South Goa, Scuba, or Resort.'}
             </p>
-            <Link to="/collections/activities" className="btn-primary">
-              Browse All Activities
+            <Link to="/admin" className="btn-primary-dark">
+              Manage Packages in Admin
             </Link>
           </div>
         ) : (
-          <div className="tour-cards-grid-3">
+          <div className="cards-grid-3">
             {matchingTours.map((tour) => (
               <TourCard key={tour.id} tour={tour} />
             ))}

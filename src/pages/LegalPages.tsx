@@ -30,7 +30,7 @@ function LegalShell({
             {icon}
             <span>{eyebrow}</span>
           </div>
-          <h1 style={{ fontSize: 36, fontWeight: 800, margin: '8px 0 8px' }}>{title}</h1>
+          <h1 style={{ color: '#ffffff', fontSize: 36, fontWeight: 800, margin: '8px 0 8px' }}>{title}</h1>
           <p style={{ color: '#cbd5e1', maxWidth: 760, margin: 0, fontSize: 15 }}>{subtitle}</p>
         </div>
       </div>

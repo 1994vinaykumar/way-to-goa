@@ -5,7 +5,7 @@ import { NAV_ITEMS } from '../data/catalog';
 import { useSite } from '../context/SiteContext';
 import { useWishlist } from '../context/WishlistContext';
 import { BrandLogo } from './BrandLogo';
-import { HelpMePickModal } from './HelpMePickModal';
+import { QuoteModal } from './QuoteModal';
 
 export function Header() {
   const { settings, packages, trackEvent } = useSite();
@@ -14,7 +14,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showQuoteModal, setShowQuoteModal] = useState(false);
   const [showSavedModal, setShowSavedModal] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -178,7 +178,7 @@ export function Header() {
               <Heart
                 size={16}
                 fill={savedIds.length > 0 ? '#ef4444' : 'none'}
-                color={savedIds.length > 0 ? '#ef4444' : '#ffffff'}
+                color={savedIds.length > 0 ? '#ef4444' : 'var(--wtg-header-text)'}
               />
               {savedIds.length > 0 && <span className="wtg-wishlist-count">{savedIds.length}</span>}
             </button>
@@ -186,9 +186,9 @@ export function Header() {
             <button
               type="button"
               className="wtg-help-btn"
-              onClick={() => setShowHelpModal(true)}
+              onClick={() => setShowQuoteModal(true)}
             >
-              Help Me Pick
+              Get Custom Quote
             </button>
 
             <button
@@ -203,7 +203,13 @@ export function Header() {
         </div>
       </header>
 
-      {showHelpModal && <HelpMePickModal onClose={() => setShowHelpModal(false)} />}
+      {showQuoteModal && (
+        <QuoteModal
+          tourTitle="Custom Goa Trip Inquiry"
+          source="header_cta"
+          onClose={() => setShowQuoteModal(false)}
+        />
+      )}
 
       {showSavedModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Saved Trips">

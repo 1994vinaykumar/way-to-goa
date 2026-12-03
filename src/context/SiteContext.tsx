@@ -119,10 +119,6 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     } as const;
     const cardShadow = shadowMap[theme.cardStyle || 'clean'] || shadowMap.clean;
 
-    const heroRgb =
-      theme.presetId !== 'custom' && theme.heroTint
-        ? theme.heroTint
-        : hexToRgbString(theme.primary || resolvedFooterBg, '23, 59, 143');
     const accentRgb = hexToRgbString(theme.accent, '217, 155, 38');
 
     root.style.setProperty('--wtg-dark', theme.primary);
@@ -155,15 +151,12 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--wtg-footer-bg', resolvedFooterBg);
     root.style.setProperty('--wtg-footer-text', footerIsDark ? '#f8fafc' : '#0f172a');
     root.style.setProperty('--wtg-footer-muted', footerIsDark ? '#cbd5e1' : '#475569');
-    root.style.setProperty('--wtg-hero-bg', `rgb(${heroRgb})`);
+    root.style.setProperty('--wtg-hero-bg', '#0b0f14');
     root.style.setProperty(
       '--wtg-hero-scrim',
-      `linear-gradient(90deg, rgba(${heroRgb}, 0.92) 0%, rgba(${heroRgb}, 0.78) 46%, rgba(${heroRgb}, 0.25) 100%)`
+      'linear-gradient(90deg, rgba(10, 14, 22, 0.62) 0%, rgba(10, 14, 22, 0.28) 46%, rgba(10, 14, 22, 0.02) 82%)'
     );
-    root.style.setProperty(
-      '--wtg-trust-bg',
-      `linear-gradient(135deg, rgba(${heroRgb}, 0.96), rgba(${heroRgb}, 0.88))`
-    );
+    root.style.setProperty('--wtg-trust-bg', theme.surface || '#ffffff');
     root.style.setProperty('--wtg-primary-btn-bg', theme.primary);
     root.style.setProperty('--wtg-primary-btn-text', primaryIsDark ? '#ffffff' : '#0b0f14');
 

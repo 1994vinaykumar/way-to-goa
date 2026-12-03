@@ -1584,7 +1584,7 @@ export function AdminPage() {
                           borderRadius: previewBtnRadius,
                         }}
                       >
-                        Help Me Pick
+                        Get Custom Quote
                       </span>
                     </div>
                   </div>

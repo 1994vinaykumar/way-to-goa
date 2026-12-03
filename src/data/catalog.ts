@@ -382,7 +382,7 @@ export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
       'From Grand Island scuba reefs and Dudhsagar jungle safaris to Fontainhas heritage walks and luxury sunset yachts.',
     heroImage: `${BASE}images/goa-gallery/beach-huts.webp`,
     ctaPrimaryText: 'Explore Goa Packages',
-    ctaSecondaryText: 'Help Me Pick',
+    ctaSecondaryText: 'Get Free Goa Quote',
     packagesSectionEyebrow: 'GOA COMPLETE PACKAGES',
     packagesSectionTitle: 'All-Inclusive Goa Holiday Packages',
     packagesSectionSubtitle:

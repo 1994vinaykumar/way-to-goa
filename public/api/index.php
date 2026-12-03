@@ -296,6 +296,7 @@ function saveStore(string $storeFile, array $data): void {
 function listGoaMedia(string $docRoot): array {
     $urls = [];
     $scanDirs = [
+        '/images/india-2026' => $docRoot . '/images/india-2026',
         '/images/goa-gallery' => $docRoot . '/images/goa-gallery',
         '/images' => $docRoot . '/images',
         '/uploads' => $docRoot . '/uploads',

@@ -48,12 +48,10 @@ export function SearchPage() {
           >
             <h3>No Goa packages matched right now</h3>
             <p style={{ color: 'var(--wtg-muted)', marginBottom: 18 }}>
-              {packages.length === 0
-                ? 'No Goa packages are published yet—add Goa Complete Packages or Activity Packages from the Admin Panel.'
-                : 'Try searching for North Goa, South Goa, Scuba, or Resort.'}
+              Try searching for North Goa, South Goa, Scuba, Cruise, or Bungee.
             </p>
-            <Link to="/admin" className="btn-primary-dark">
-              Manage Packages in Admin
+            <Link to="/collections/goa-complete-packages" className="btn-primary-dark">
+              Explore Goa Packages
             </Link>
           </div>
         ) : (

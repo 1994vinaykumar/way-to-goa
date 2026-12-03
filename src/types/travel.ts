@@ -294,6 +294,7 @@ export interface BackupMeta {
 export interface NavItem {
   label: string;
   to: string;
+  children?: { label: string; to: string }[];
 }
 
 export interface BlogPost {

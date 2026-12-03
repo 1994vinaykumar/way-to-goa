@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, Mail, Menu, Phone, Search, X } from 'lucide-react';
+import { ChevronDown, Heart, Mail, Menu, Phone, Search, X } from 'lucide-react';
 import { NAV_ITEMS } from '../data/catalog';
 import { useSite } from '../context/SiteContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -92,7 +92,21 @@ export function Header() {
                     onClick={() => setMobileOpen(false)}
                   >
                     <span>{item.label}</span>
+                    {item.children && item.children.length > 0 && <ChevronDown size={13} />}
                   </Link>
+                  {item.children && item.children.length > 0 && (
+                    <div className="wtg-dropdown">
+                      {item.children.map((sub) => (
+                        <Link
+                          key={sub.to + sub.label}
+                          to={sub.to}
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          {sub.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

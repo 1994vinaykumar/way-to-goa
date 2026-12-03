@@ -322,9 +322,14 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Home', to: '/' },
   { label: 'Complete Packages', to: '/collections/goa-complete-packages' },
   { label: 'Activity Packages', to: '/collections/goa-activity-packages' },
-  { label: 'Journal', to: '/blog' },
-  { label: 'Contact', to: '/contact-us' },
-  { label: 'Admin', to: '/admin' },
+  {
+    label: 'Contact',
+    to: '/contact-us',
+    children: [
+      { label: 'Contact Us', to: '/contact-us' },
+      { label: 'About Us', to: '/about-us' },
+    ],
+  },
 ];
 
 export const BLOG_POSTS: BlogPost[] = [

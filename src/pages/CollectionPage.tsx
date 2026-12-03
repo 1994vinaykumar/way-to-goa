@@ -178,19 +178,10 @@ export function CollectionPage() {
               Add packages directly from the Admin Panel or send us an inquiry for a customized Goa plan.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <Link to="/admin" className="btn-primary-dark">
-                Add in Admin Panel
-              </Link>
               <button
                 type="button"
                 onClick={() => setShowQuote(true)}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #d1d5db',
-                  borderRadius: 8,
-                  padding: '12px 20px',
-                  fontWeight: 700,
-                }}
+                className="btn-primary-dark"
               >
                 Request Custom Quote
               </button>

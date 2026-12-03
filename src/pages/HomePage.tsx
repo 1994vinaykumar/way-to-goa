@@ -167,30 +167,17 @@ export function HomePage() {
             >
               <Compass size={38} color="var(--wtg-amber)" style={{ margin: '0 auto 12px' }} />
               <h3 style={{ fontSize: 23, fontWeight: 800, marginBottom: 8 }}>
-                Pure Goa Catalog Ready for Your Packages
+                Custom Goa Experiences Available on Request
               </h3>
               <p style={{ color: 'var(--wtg-muted)', fontSize: 15, marginBottom: 22 }}>
-                All sample activities and packages have been cleared. Open the{' '}
-                <strong>Admin Panel</strong> to publish your own{' '}
-                <strong>Goa Complete Packages</strong> and{' '}
-                <strong>Goa Activity Packages</strong> with Razorpay checkout, promo codes, and
-                custom colors—or request a custom Goa trip below!
+                Looking for North &amp; South Goa stays, scuba diving combos, dinner cruises, or
+                private group itineraries? Request a bespoke Goa trip quote below!
               </p>
               <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <Link to="/admin" className="btn-primary-dark">
-                  Open Admin Panel →
-                </Link>
                 <button
                   type="button"
                   onClick={() => setShowQuoteModal(true)}
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: 8,
-                    padding: '12px 20px',
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                  }}
+                  className="btn-primary-dark"
                 >
                   Request Custom Goa Quote
                 </button>

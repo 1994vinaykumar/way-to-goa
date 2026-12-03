@@ -100,19 +100,46 @@ export interface HomepageSettings {
   footerTagline: string;
 }
 
+export type ThemeHeaderTone = 'dark' | 'light' | 'primary';
+export type ThemeHeadingFont =
+  | 'Plus Jakarta Sans'
+  | 'Outfit'
+  | 'Playfair Display'
+  | 'Cormorant Garamond'
+  | 'Space Grotesk';
+export type ThemeBodyFont = 'Plus Jakarta Sans' | 'Outfit' | 'Space Grotesk';
+export type ThemeRadiusStyle = 'sharp' | 'balanced' | 'rounded' | 'pill';
+export type ThemeCardStyle = 'clean' | 'elevated' | 'bordered' | 'glass';
+
 export interface ThemeSettings {
   presetId: string;
+  vibeName?: string;
+  vibeTagline?: string;
   primary: string;
   accent: string;
   secondary: string;
   background: string;
+  sectionAlt?: string;
   surface: string;
   text: string;
+  muted?: string;
+  border?: string;
+  headerBg?: string;
+  footerBg?: string;
+  heroTint?: string;
+  headerTone?: ThemeHeaderTone;
+  isDark?: boolean;
+  headingFont?: ThemeHeadingFont;
+  bodyFont?: ThemeBodyFont;
+  radiusStyle?: ThemeRadiusStyle;
+  cardStyle?: ThemeCardStyle;
 }
 
 export interface ThemePreset {
   id: string;
   name: string;
+  vibeBadge: string;
+  description: string;
   theme: Omit<ThemeSettings, 'presetId'>;
 }
 

@@ -49,6 +49,38 @@ function getOrCreateVisitorId(): string {
   }
 }
 
+function isHexDark(hex: string | undefined, fallbackDark = true): boolean {
+  if (!hex || typeof hex !== 'string') return fallbackDark;
+  const clean = hex.trim().replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return fallbackDark;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.56;
+}
+
+function hexToRgbString(hex: string | undefined, fallback = '11, 15, 20'): string {
+  if (!hex || typeof hex !== 'string') return fallback;
+  const clean = hex.trim().replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return fallback;
+  return `${parseInt(full.slice(0, 2), 16)}, ${parseInt(full.slice(2, 4), 16)}, ${parseInt(full.slice(4, 6), 16)}`;
+}
+
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<PublicSiteSettings>(DEFAULT_PUBLIC);
   const [packages, setPackages] = useState<PackageItem[]>(INITIAL_PACKAGES);
@@ -57,13 +89,88 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const applyThemeToDom = useCallback((theme: ThemeSettings) => {
     const root = document.documentElement;
+    const isDark = theme.isDark ?? isHexDark(theme.background, false);
+    const headerTone = theme.headerTone || (isHexDark(theme.headerBg || theme.primary, true) ? 'dark' : 'light');
+    const resolvedHeaderBg =
+      theme.headerBg || (headerTone === 'light' ? '#ffffff' : theme.primary);
+    const headerIsDark = isHexDark(resolvedHeaderBg, true);
+    const resolvedFooterBg =
+      theme.footerBg || (headerIsDark ? resolvedHeaderBg : isDark ? '#06090f' : '#0f172a');
+    const footerIsDark = isHexDark(resolvedFooterBg, true);
+    const primaryIsDark = isHexDark(theme.primary, true);
+    const accentIsDark = isHexDark(theme.accent, false);
+
+    const headingFontFamily = `'${theme.headingFont || 'Plus Jakarta Sans'}', -apple-system, BlinkMacSystemFont, sans-serif`;
+    const bodyFontFamily = `'${theme.bodyFont || 'Plus Jakarta Sans'}', -apple-system, BlinkMacSystemFont, sans-serif`;
+
+    const radiusMap = {
+      sharp: { card: '6px', btn: '4px', pill: '6px' },
+      balanced: { card: '14px', btn: '8px', pill: '999px' },
+      rounded: { card: '18px', btn: '12px', pill: '999px' },
+      pill: { card: '22px', btn: '999px', pill: '999px' },
+    } as const;
+    const rSpec = radiusMap[theme.radiusStyle || 'balanced'] || radiusMap.balanced;
+
+    const shadowMap = {
+      clean: isDark ? '0 10px 28px rgba(0, 0, 0, 0.35)' : '0 4px 16px rgba(15, 23, 42, 0.04)',
+      elevated: isDark ? '0 18px 44px rgba(0, 0, 0, 0.5)' : '0 14px 36px rgba(15, 23, 42, 0.09)',
+      bordered: 'none',
+      glass: isDark ? '0 18px 46px rgba(0, 0, 0, 0.55)' : '0 12px 32px rgba(15, 23, 42, 0.08)',
+    } as const;
+    const cardShadow = shadowMap[theme.cardStyle || 'clean'] || shadowMap.clean;
+
+    const heroRgb = theme.heroTint || hexToRgbString(footerIsDark ? resolvedFooterBg : theme.primary, '11, 15, 20');
+    const accentRgb = hexToRgbString(theme.accent, '217, 155, 38');
+
     root.style.setProperty('--wtg-dark', theme.primary);
+    root.style.setProperty('--wtg-dark-2', resolvedFooterBg);
     root.style.setProperty('--wtg-amber', theme.accent);
-    root.style.setProperty('--wtg-amber-hover', theme.accent);
+    root.style.setProperty('--wtg-amber-hover', theme.secondary || theme.accent);
+    root.style.setProperty('--wtg-amber-text', accentIsDark ? '#ffffff' : '#0b0f14');
     root.style.setProperty('--wtg-teal', theme.secondary);
     root.style.setProperty('--wtg-sand', theme.background);
+    root.style.setProperty('--wtg-section-alt', theme.sectionAlt || (isDark ? theme.surface : '#ffffff'));
     root.style.setProperty('--wtg-surface', theme.surface);
     root.style.setProperty('--wtg-text', theme.text);
+    root.style.setProperty('--wtg-heading', isDark ? '#f8fafc' : theme.text);
+    root.style.setProperty('--wtg-muted', theme.muted || (isDark ? '#94a3b8' : '#5f6b7a'));
+    root.style.setProperty('--wtg-border', theme.border || (isDark ? '#253247' : '#e7e5e0'));
+    root.style.setProperty('--wtg-soft-tint', isDark ? `rgba(${accentRgb}, 0.14)` : `rgba(${accentRgb}, 0.12)`);
+
+    // Header & Dropdown tokens
+    root.style.setProperty('--wtg-header-bg', resolvedHeaderBg);
+    root.style.setProperty('--wtg-header-text', headerIsDark ? '#f8fafc' : '#0f172a');
+    root.style.setProperty('--wtg-header-muted', headerIsDark ? '#cbd5e1' : '#475569');
+    root.style.setProperty('--wtg-header-border', headerIsDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)');
+    root.style.setProperty('--wtg-header-hover', headerIsDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.06)');
+    root.style.setProperty('--wtg-dropdown-bg', headerIsDark ? resolvedHeaderBg : '#ffffff');
+
+    // Footer & Hero & Buttons
+    root.style.setProperty('--wtg-footer-bg', resolvedFooterBg);
+    root.style.setProperty('--wtg-footer-text', footerIsDark ? '#f8fafc' : '#0f172a');
+    root.style.setProperty('--wtg-footer-muted', footerIsDark ? '#cbd5e1' : '#475569');
+    root.style.setProperty('--wtg-hero-bg', `rgb(${heroRgb})`);
+    root.style.setProperty(
+      '--wtg-hero-scrim',
+      `linear-gradient(90deg, rgba(${heroRgb}, 0.92) 0%, rgba(${heroRgb}, 0.78) 46%, rgba(${heroRgb}, 0.25) 100%)`
+    );
+    root.style.setProperty(
+      '--wtg-trust-bg',
+      `linear-gradient(135deg, rgba(${heroRgb}, 0.96), rgba(${heroRgb}, 0.88))`
+    );
+    root.style.setProperty('--wtg-primary-btn-bg', theme.primary);
+    root.style.setProperty('--wtg-primary-btn-text', primaryIsDark ? '#ffffff' : '#0b0f14');
+
+    // Typography, Shape & Elevation
+    root.style.setProperty('--wtg-font-sans', bodyFontFamily);
+    root.style.setProperty('--wtg-font-heading', headingFontFamily);
+    root.style.setProperty('--wtg-radius-card', rSpec.card);
+    root.style.setProperty('--wtg-radius-btn', rSpec.btn);
+    root.style.setProperty('--wtg-radius-pill', rSpec.pill);
+    root.style.setProperty('--wtg-card-shadow', cardShadow);
+    root.style.setProperty('--wtg-card-border-width', theme.cardStyle === 'bordered' ? '1.5px' : '1px');
+    root.dataset.wtgTheme = theme.presetId || 'custom';
+    root.dataset.wtgDark = isDark ? '1' : '0';
   }, []);
 
   const refreshPublic = useCallback(async () => {

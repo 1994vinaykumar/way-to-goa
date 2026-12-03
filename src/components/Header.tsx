@@ -9,7 +9,8 @@ import { HelpMePickModal } from './HelpMePickModal';
 
 export function Header() {
   const { settings, packages, trackEvent } = useSite();
-  const { contact } = settings;
+  const { contact, theme } = settings;
+  const isLightHeader = theme.headerTone === 'light';
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -71,7 +72,7 @@ export function Header() {
                 <span>{contact.email}</span>
               </a>
             </div>
-            <div style={{ color: '#94a3b8' }}>
+            <div style={{ color: 'var(--wtg-header-muted)' }}>
               Pure Goa Experiences by <strong style={{ color: 'var(--wtg-amber)' }}>{contact.parentCompany}</strong> · {contact.hours}
             </div>
           </div>
@@ -79,7 +80,7 @@ export function Header() {
 
         <div className="wtg-nav-main">
           <Link to="/" aria-label={`${contact.brandName} Home`}>
-            <BrandLogo variant="light" />
+            <BrandLogo variant={isLightHeader ? 'dark' : 'light'} />
           </Link>
 
           <nav aria-label="Primary Navigation">
@@ -115,7 +116,7 @@ export function Header() {
           <div className="wtg-header-actions">
             <div className="wtg-search-wrap" ref={searchBoxRef}>
               <form onSubmit={handleSearchSubmit} className="wtg-search-box">
-                <Search size={15} color="#94a3b8" />
+                <Search size={15} color="var(--wtg-header-muted)" />
                 <input
                   type="text"
                   placeholder="Search Goa..."

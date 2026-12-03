@@ -13,7 +13,7 @@ export function Footer() {
         <div className="footer-grid">
           <div>
             <BrandLogo variant="light" />
-            <p style={{ fontSize: 14, color: '#94a3b8', marginTop: 14, maxWidth: 320 }}>
+            <p style={{ fontSize: 14, color: 'var(--wtg-footer-muted)', marginTop: 14, maxWidth: 320 }}>
               {homepage.footerTagline} <strong>{contact.brandName} (way2goa.in)</strong> is a subsidiary of{' '}
               <a
                 href={contact.parentUrl}

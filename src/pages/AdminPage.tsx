@@ -38,6 +38,12 @@ import {
   PackageType,
   PaymentRecord,
   PromoCode,
+  ThemeBodyFont,
+  ThemeCardStyle,
+  ThemeHeaderTone,
+  ThemeHeadingFont,
+  ThemeRadiusStyle,
+  ThemeSettings,
   UserRole,
 } from '../types/travel';
 
@@ -485,7 +491,7 @@ export function AdminPage() {
     },
     { id: 'payments', label: 'Payments & Orders', icon: <CreditCard size={17} />, badge: payments.length },
     { id: 'homepage', label: 'Homepage Editor', icon: <LayoutTemplate size={17} /> },
-    { id: 'colors', label: 'Color Scheme & Picker', icon: <Palette size={17} /> },
+    { id: 'colors', label: 'Themes & Color Vibes', icon: <Palette size={17} /> },
     { id: 'contact', label: 'Contact & Addresses', icon: <MapPin size={17} /> },
     { id: 'team', label: 'Admins & Employees', icon: <Users size={17} />, badge: users.length },
     { id: 'settings', label: 'Razorpay, Email & WhatsApp', icon: <Settings size={17} /> },
@@ -1450,113 +1456,488 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* 8. Color Scheme & Picker (12 Presets + Custom Picker) */}
-        {tab === 'colors' && (
-          <div>
-            <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 6 }}>
-              Website Color Scheme &amp; Live Color Picker
-            </h2>
-            <p style={{ color: '#64748b', marginBottom: 18 }}>
-              Choose from 12 curated Goa color schemes or fine-tune every color with the custom picker.
-            </p>
+        {/* 8. Unified Website Theme & Color Vibes (12 Complete Vibes + Live Mixer) */}
+        {tab === 'colors' && (() => {
+          const t = siteSettings.theme;
+          const updateTheme = (patch: Partial<ThemeSettings>, keepPreset = false) => {
+            const nextTheme: ThemeSettings = {
+              ...t,
+              ...patch,
+              presetId: keepPreset ? (patch.presetId || t.presetId) : 'custom',
+            };
+            setSiteSettings({ ...siteSettings, theme: nextTheme });
+            applyThemeToDom(nextTheme);
+          };
 
-            <div className="admin-card">
-              <h3 style={{ fontSize: 17, fontWeight: 800, marginBottom: 12 }}>12 Curated Color Schemes</h3>
-              <div className="theme-preset-grid">
-                {THEME_PRESETS.map((preset) => {
-                  const isActive = siteSettings.theme.presetId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={`theme-preset-card ${isActive ? 'active' : ''}`}
-                      onClick={() => {
-                        const nextTheme = { presetId: preset.id, ...preset.theme };
-                        setSiteSettings({ ...siteSettings, theme: nextTheme });
-                        applyThemeToDom(nextTheme);
-                      }}
-                    >
-                      <div style={{ fontWeight: 800, fontSize: 13.5, marginBottom: 8 }}>{preset.name}</div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        {[preset.theme.primary, preset.theme.accent, preset.theme.secondary, preset.theme.background].map(
-                          (hex, i) => (
-                            <span
-                              key={i}
-                              style={{
-                                width: 24,
-                                height: 24,
-                                borderRadius: 6,
-                                background: hex,
-                                border: '1px solid #cbd5e1',
-                              }}
-                            />
-                          )
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
+          const previewIsDark = Boolean(t.isDark);
+          const previewHeaderBg = t.headerBg || (t.headerTone === 'light' ? '#ffffff' : t.primary);
+          const previewHeaderIsLight = t.headerTone === 'light';
+          const previewCardRadius =
+            t.radiusStyle === 'sharp'
+              ? 6
+              : t.radiusStyle === 'rounded'
+              ? 18
+              : t.radiusStyle === 'pill'
+              ? 22
+              : 14;
+          const previewBtnRadius =
+            t.radiusStyle === 'sharp'
+              ? 4
+              : t.radiusStyle === 'rounded'
+              ? 12
+              : t.radiusStyle === 'pill'
+              ? 999
+              : 8;
+
+          return (
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  gap: 16,
+                  flexWrap: 'wrap',
+                  marginBottom: 18,
+                }}
+              >
+                <div>
+                  <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 6 }}>
+                    Website Themes &amp; Color Vibes
+                  </h2>
+                  <p style={{ color: '#64748b', margin: 0 }}>
+                    Pick any of the 12 curated Goa themes to transform the entire website vibe—colors, header tone, light/dark canvas, typography &amp; card style—or mix your own below.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary-dark"
+                  onClick={() => savePartialSettings({ theme: siteSettings.theme }, 'Theme & color vibe published live!')}
+                >
+                  Save &amp; Publish Live
+                </button>
               </div>
-            </div>
 
-            <div className="admin-card">
-              <h3 style={{ fontSize: 17, fontWeight: 800, marginBottom: 14 }}>Custom Color Picker</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-                {(
-                  [
-                    ['primary', 'Header / Footer / Primary Buttons'],
-                    ['accent', 'Highlights / Gold Accents'],
-                    ['secondary', 'Hover / Teal Links'],
-                    ['background', 'Page Background'],
-                    ['surface', 'Card Surface'],
-                    ['text', 'Body Text'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key} className="form-field">
-                    <label>{label}</label>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <input
-                        type="color"
-                        value={siteSettings.theme[key]}
-                        onChange={(e) => {
-                          const nextTheme = {
-                            ...siteSettings.theme,
-                            presetId: 'custom',
-                            [key]: e.target.value,
-                          };
-                          setSiteSettings({ ...siteSettings, theme: nextTheme });
-                          applyThemeToDom(nextTheme);
+              {/* Live Storefront Vibe Preview */}
+              <div className="admin-card" style={{ padding: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 800 }}>
+                    Live Storefront Vibe Preview:{' '}
+                    <span style={{ color: '#0e7490' }}>
+                      {t.vibeName || (THEME_PRESETS.find((p) => p.id === t.presetId)?.name ?? 'Custom Goa Mix')}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, fontSize: 11.5, fontWeight: 700, color: '#64748b' }}>
+                    <span>Font: {t.headingFont || 'Plus Jakarta Sans'}</span>
+                    <span>·</span>
+                    <span>Header: {(t.headerTone || 'dark').toUpperCase()}</span>
+                    <span>·</span>
+                    <span>Canvas: {previewIsDark ? 'DARK MODE' : 'LIGHT'}</span>
+                    <span>·</span>
+                    <span>Shape: {(t.radiusStyle || 'balanced').toUpperCase()}</span>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: t.background,
+                    border: `1px solid ${t.border || '#e2e8f0'}`,
+                    borderRadius: 12,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      background: previewHeaderBg,
+                      color: previewHeaderIsLight ? '#0f172a' : '#f8fafc',
+                      padding: '10px 16px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      borderBottom: previewHeaderIsLight ? '1px solid #e2e8f0' : '1px solid rgba(255,255,255,0.1)',
+                      fontFamily: `'${t.bodyFont || 'Plus Jakarta Sans'}', sans-serif`,
+                    }}
+                  >
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>
+                      way<span style={{ color: t.accent }}>2</span>goa.in
+                    </div>
+                    <div style={{ display: 'flex', gap: 14, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>
+                      <span>Complete Packages</span>
+                      <span>Activity Packages</span>
+                      <span
+                        style={{
+                          background: t.accent,
+                          color: previewIsDark || t.accent === '#fbbf24' || t.accent === '#facc15' || t.accent === '#eab308' ? '#0b0f14' : '#ffffff',
+                          padding: '3px 9px',
+                          borderRadius: previewBtnRadius,
                         }}
-                        style={{ width: 46, height: 38, border: '1px solid #cbd5e1', borderRadius: 8, padding: 2 }}
-                      />
-                      <input
-                        className="form-control"
-                        value={siteSettings.theme[key]}
-                        onChange={(e) => {
-                          const nextTheme = {
-                            ...siteSettings.theme,
-                            presetId: 'custom',
-                            [key]: e.target.value,
-                          };
-                          setSiteSettings({ ...siteSettings, theme: nextTheme });
-                          applyThemeToDom(nextTheme);
-                        }}
-                      />
+                      >
+                        Help Me Pick
+                      </span>
                     </div>
                   </div>
-                ))}
+
+                  <div style={{ padding: 16, display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 14, alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', color: t.accent, textTransform: 'uppercase' }}>
+                        PURE GOA HOLIDAYS
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: `'${t.headingFont || 'Plus Jakarta Sans'}', sans-serif`,
+                          fontSize: 20,
+                          fontWeight: 800,
+                          color: previewIsDark ? '#f8fafc' : t.text,
+                          margin: '4px 0 6px',
+                        }}
+                      >
+                        Goa, Curated the Way Locals Live It.
+                      </div>
+                      <div style={{ fontSize: 12, color: t.muted || '#64748b', marginBottom: 10 }}>
+                        Hotels, Grand Island scuba &amp; Dudhsagar tours bookable online.
+                      </div>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          background: t.primary,
+                          color: previewIsDark ? '#0b0f14' : '#ffffff',
+                          padding: '7px 14px',
+                          borderRadius: previewBtnRadius,
+                          fontSize: 11,
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        Explore Packages →
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        background: t.surface,
+                        border: `1px solid ${t.border || '#e2e8f0'}`,
+                        borderRadius: previewCardRadius,
+                        padding: 12,
+                        boxShadow: t.cardStyle === 'elevated' ? '0 10px 24px rgba(15,23,42,0.1)' : 'none',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <span style={{ fontSize: 10, fontWeight: 800, color: t.secondary, textTransform: 'uppercase' }}>
+                          North Goa · 3N/4D
+                        </span>
+                        <span style={{ fontSize: 11, fontWeight: 800, color: t.accent }}>★ 4.9</span>
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: `'${t.headingFont || 'Plus Jakarta Sans'}', sans-serif`,
+                          fontWeight: 800,
+                          fontSize: 14,
+                          color: previewIsDark ? '#f8fafc' : t.text,
+                          marginBottom: 8,
+                        }}
+                      >
+                        Goa Honeymoon &amp; Sunset Retreat
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong style={{ fontSize: 15, color: previewIsDark ? '#f8fafc' : t.text }}>₹10,499</strong>
+                        <span
+                          style={{
+                            background: t.primary,
+                            color: previewIsDark ? '#0b0f14' : '#ffffff',
+                            padding: '5px 10px',
+                            borderRadius: previewBtnRadius,
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                          }}
+                        >
+                          Book Now
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <button
-                type="button"
-                className="btn-primary-dark"
-                onClick={() => savePartialSettings({ theme: siteSettings.theme }, 'Color scheme published live!')}
-              >
-                Save &amp; Publish Colors
-              </button>
+              {/* 12 Full Goa Theme & Vibe Presets */}
+              <div className="admin-card">
+                <h3 style={{ fontSize: 17, fontWeight: 800, marginBottom: 12 }}>
+                  12 Complete Website Themes &amp; Color Vibes
+                </h3>
+                <div className="theme-preset-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
+                  {THEME_PRESETS.map((preset) => {
+                    const isActive = t.presetId === preset.id;
+                    const pTheme = preset.theme;
+                    const miniHeaderBg = pTheme.headerBg || pTheme.primary;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`theme-preset-card ${isActive ? 'active' : ''}`}
+                        style={{
+                          padding: 0,
+                          overflow: 'hidden',
+                          display: 'flex',
+                          flexDirection: 'column',
+                        }}
+                        onClick={() => {
+                          const nextTheme: ThemeSettings = {
+                            presetId: preset.id,
+                            ...preset.theme,
+                          };
+                          void savePartialSettings({ theme: nextTheme }, `${preset.name} applied live!`);
+                        }}
+                      >
+                        {/* Mini theme header strip */}
+                        <div
+                          style={{
+                            background: miniHeaderBg,
+                            color: pTheme.headerTone === 'light' ? '#0f172a' : '#ffffff',
+                            padding: '8px 12px',
+                            borderBottom: '1px solid rgba(0,0,0,0.08)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            width: '100%',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontFamily: `'${pTheme.headingFont || 'Plus Jakarta Sans'}', sans-serif`,
+                              fontWeight: 800,
+                              fontSize: 12,
+                            }}
+                          >
+                            {preset.name}
+                          </span>
+                          <span
+                            style={{
+                              width: 10,
+                              height: 10,
+                              borderRadius: 999,
+                              background: pTheme.accent,
+                              flexShrink: 0,
+                            }}
+                          />
+                        </div>
+
+                        <div style={{ padding: '11px 12px 12px', background: pTheme.background, width: '100%', flex: 1 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                color: pTheme.isDark ? '#f8fafc' : '#334155',
+                                background: pTheme.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.07)',
+                                padding: '2px 7px',
+                                borderRadius: 999,
+                              }}
+                            >
+                              {preset.vibeBadge}
+                            </span>
+                            {isActive && (
+                              <span style={{ fontSize: 10.5, fontWeight: 800, color: pTheme.accent }}>
+                                ✓ Selected
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            style={{
+                              fontSize: 11.5,
+                              lineHeight: 1.4,
+                              color: pTheme.muted || '#64748b',
+                              margin: '0 0 10px',
+                              textAlign: 'left',
+                            }}
+                          >
+                            {preset.description}
+                          </p>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            {[miniHeaderBg, pTheme.primary, pTheme.accent, pTheme.secondary, pTheme.surface].map(
+                              (hex, i) => (
+                                <span
+                                  key={i}
+                                  style={{
+                                    width: 22,
+                                    height: 22,
+                                    borderRadius: 6,
+                                    background: hex,
+                                    border: '1px solid rgba(148,163,184,0.55)',
+                                  }}
+                                />
+                              )
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Mix Theme Feel + Custom Colors */}
+              <div className="admin-card">
+                <h3 style={{ fontSize: 17, fontWeight: 800, marginBottom: 6 }}>
+                  Mix &amp; Customize Theme Style + Colors
+                </h3>
+                <p style={{ color: '#64748b', fontSize: 13, marginBottom: 16 }}>
+                  Blend any header mode, dark/light canvas, font pairing, button shape, or custom brand colors.
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginBottom: 20 }}>
+                  <div className="form-field">
+                    <label>Header Vibe</label>
+                    <select
+                      className="form-control"
+                      value={t.headerTone || 'light'}
+                      onChange={(e) => {
+                        const tone = e.target.value as ThemeHeaderTone;
+                        updateTheme({
+                          headerTone: tone,
+                          headerBg: tone === 'light' ? '#ffffff' : tone === 'dark' ? '#0b0f14' : t.primary,
+                        });
+                      }}
+                    >
+                      <option value="light">Clean White / Light Header</option>
+                      <option value="primary">Match Theme Primary Color</option>
+                      <option value="dark">Deep Midnight Dark Header</option>
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Page Mode (Light / Dark)</label>
+                    <select
+                      className="form-control"
+                      value={t.isDark ? 'dark' : 'light'}
+                      onChange={(e) => {
+                        const nextDark = e.target.value === 'dark';
+                        updateTheme({
+                          isDark: nextDark,
+                          background: nextDark ? '#090d14' : '#f4f9fc',
+                          sectionAlt: nextDark ? '#0f1622' : '#ffffff',
+                          surface: nextDark ? '#151e2c' : '#ffffff',
+                          text: nextDark ? '#f1f5f9' : '#0f293a',
+                          muted: nextDark ? '#94a3b8' : '#527082',
+                          border: nextDark ? '#253247' : '#dbeaf1',
+                        });
+                      }}
+                    >
+                      <option value="light">Sunny Coastal Light Mode</option>
+                      <option value="dark">Luxury Midnight Dark Mode</option>
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Heading Font Personality</label>
+                    <select
+                      className="form-control"
+                      value={t.headingFont || 'Outfit'}
+                      onChange={(e) =>
+                        updateTheme({ headingFont: e.target.value as ThemeHeadingFont })
+                      }
+                    >
+                      <option value="Outfit">Outfit (Breezy Coastal Modern)</option>
+                      <option value="Plus Jakarta Sans">Plus Jakarta Sans (Clean Editorial)</option>
+                      <option value="Playfair Display">Playfair Display (Luxury Magazine Serif)</option>
+                      <option value="Cormorant Garamond">Cormorant Garamond (Heritage Villa Serif)</option>
+                      <option value="Space Grotesk">Space Grotesk (Bold Fiesta Vibe)</option>
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Body Font</label>
+                    <select
+                      className="form-control"
+                      value={t.bodyFont || 'Plus Jakarta Sans'}
+                      onChange={(e) =>
+                        updateTheme({ bodyFont: e.target.value as ThemeBodyFont })
+                      }
+                    >
+                      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                      <option value="Outfit">Outfit</option>
+                      <option value="Space Grotesk">Space Grotesk</option>
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Corners &amp; Button Shape</label>
+                    <select
+                      className="form-control"
+                      value={t.radiusStyle || 'rounded'}
+                      onChange={(e) =>
+                        updateTheme({ radiusStyle: e.target.value as ThemeRadiusStyle })
+                      }
+                    >
+                      <option value="sharp">Sharp Architectural (4px–6px)</option>
+                      <option value="balanced">Balanced Modern (8px–14px)</option>
+                      <option value="rounded">Soft Resort Curves (12px–18px)</option>
+                      <option value="pill">Pill &amp; Playful Coastal (Full Pill)</option>
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Card Elevation Vibe</label>
+                    <select
+                      className="form-control"
+                      value={t.cardStyle || 'elevated'}
+                      onChange={(e) =>
+                        updateTheme({ cardStyle: e.target.value as ThemeCardStyle })
+                      }
+                    >
+                      <option value="elevated">Soft Floating Shadows</option>
+                      <option value="clean">Clean Light Lift</option>
+                      <option value="bordered">Crisp Framed Borders</option>
+                      <option value="glass">Velvet / Deep Contrast</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
+                  {(
+                    [
+                      ['primary', 'Primary Buttons & Accents'],
+                      ['accent', 'Highlights / Coral / Gold'],
+                      ['secondary', 'Secondary / Hover Links'],
+                      ['headerBg', 'Header Background'],
+                      ['footerBg', 'Footer Background'],
+                      ['background', 'Page Canvas Background'],
+                      ['surface', 'Card Surface Color'],
+                      ['text', 'Body Text Color'],
+                    ] as const
+                  ).map(([key, label]) => {
+                    const currentVal = (t[key] as string | undefined) || '#ffffff';
+                    return (
+                      <div key={key} className="form-field">
+                        <label>{label}</label>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <input
+                            type="color"
+                            value={/^#[0-9a-fA-F]{6}$/.test(currentVal) ? currentVal : '#0e7490'}
+                            onChange={(e) => updateTheme({ [key]: e.target.value })}
+                            style={{ width: 46, height: 38, border: '1px solid #cbd5e1', borderRadius: 8, padding: 2 }}
+                          />
+                          <input
+                            className="form-control"
+                            value={currentVal}
+                            onChange={(e) => updateTheme({ [key]: e.target.value })}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-primary-dark"
+                  style={{ marginTop: 8 }}
+                  onClick={() => savePartialSettings({ theme: siteSettings.theme }, 'Theme & color vibe published live!')}
+                >
+                  Save &amp; Publish Theme &amp; Colors
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* 9. Contact & Offices */}
         {tab === 'contact' && (

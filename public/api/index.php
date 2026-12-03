@@ -149,13 +149,27 @@ function defaultStore(): array {
                 'footerTagline' => 'Pure Goa complete holidays & activity packages — a subsidiary of Game of Trips (gameoftrips.in).',
             ],
             'theme' => [
-                'presetId' => 'goan-sunset-obsidian',
-                'primary' => '#0b0f14',
-                'accent' => '#d99b26',
-                'secondary' => '#0d5c63',
-                'background' => '#faf9f6',
+                'presetId' => 'sun-kissed-resort',
+                'vibeName' => 'Sun-Kissed Coastal Resort',
+                'vibeTagline' => 'Airy sunlit ocean luxury',
+                'primary' => '#0e7490',
+                'accent' => '#f97316',
+                'secondary' => '#0284c7',
+                'background' => '#f3f9fc',
+                'sectionAlt' => '#ffffff',
                 'surface' => '#ffffff',
-                'text' => '#1c2430',
+                'text' => '#0f293a',
+                'muted' => '#527082',
+                'border' => '#dbeaf1',
+                'headerBg' => '#ffffff',
+                'footerBg' => '#083344',
+                'heroTint' => '8, 51, 68',
+                'headerTone' => 'light',
+                'isDark' => false,
+                'headingFont' => 'Outfit',
+                'bodyFont' => 'Outfit',
+                'radiusStyle' => 'rounded',
+                'cardStyle' => 'elevated',
             ],
             'contact' => [
                 'brandName' => 'Way To Goa',
@@ -966,9 +980,46 @@ if ($action === 'save_settings' && $method === 'POST') {
         requirePermission($user, 'homepage');
         $store['siteSettings']['homepage'] = array_merge($store['siteSettings']['homepage'] ?? [], (array)$body['homepage']);
     }
-    if (isset($body['theme'])) {
+    if (isset($body['theme']) && is_array($body['theme'])) {
         requirePermission($user, 'theme');
-        $store['siteSettings']['theme'] = array_merge($store['siteSettings']['theme'] ?? [], (array)$body['theme']);
+        $incomingTheme = $body['theme'];
+        $cleanTheme = [];
+        foreach (['primary', 'accent', 'secondary', 'background', 'sectionAlt', 'surface', 'text', 'muted', 'border', 'headerBg', 'footerBg'] as $hexKey) {
+            if (isset($incomingTheme[$hexKey]) && preg_match('/^#[0-9a-fA-F]{3,6}$/', trim((string)$incomingTheme[$hexKey]))) {
+                $cleanTheme[$hexKey] = strtolower(trim((string)$incomingTheme[$hexKey]));
+            }
+        }
+        if (isset($incomingTheme['presetId'])) {
+            $cleanTheme['presetId'] = sanitizeText($incomingTheme['presetId'], 64);
+        }
+        if (isset($incomingTheme['vibeName'])) {
+            $cleanTheme['vibeName'] = sanitizeText($incomingTheme['vibeName'], 80);
+        }
+        if (isset($incomingTheme['vibeTagline'])) {
+            $cleanTheme['vibeTagline'] = sanitizeText($incomingTheme['vibeTagline'], 120);
+        }
+        if (isset($incomingTheme['heroTint']) && preg_match('/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/', trim((string)$incomingTheme['heroTint']))) {
+            $cleanTheme['heroTint'] = trim((string)$incomingTheme['heroTint']);
+        }
+        if (isset($incomingTheme['headerTone']) && in_array($incomingTheme['headerTone'], ['light', 'dark', 'primary'], true)) {
+            $cleanTheme['headerTone'] = $incomingTheme['headerTone'];
+        }
+        if (isset($incomingTheme['isDark'])) {
+            $cleanTheme['isDark'] = (bool)$incomingTheme['isDark'];
+        }
+        if (isset($incomingTheme['headingFont']) && in_array($incomingTheme['headingFont'], ['Plus Jakarta Sans', 'Outfit', 'Playfair Display', 'Cormorant Garamond', 'Space Grotesk'], true)) {
+            $cleanTheme['headingFont'] = $incomingTheme['headingFont'];
+        }
+        if (isset($incomingTheme['bodyFont']) && in_array($incomingTheme['bodyFont'], ['Plus Jakarta Sans', 'Outfit', 'Space Grotesk'], true)) {
+            $cleanTheme['bodyFont'] = $incomingTheme['bodyFont'];
+        }
+        if (isset($incomingTheme['radiusStyle']) && in_array($incomingTheme['radiusStyle'], ['sharp', 'balanced', 'rounded', 'pill'], true)) {
+            $cleanTheme['radiusStyle'] = $incomingTheme['radiusStyle'];
+        }
+        if (isset($incomingTheme['cardStyle']) && in_array($incomingTheme['cardStyle'], ['clean', 'elevated', 'bordered', 'glass'], true)) {
+            $cleanTheme['cardStyle'] = $incomingTheme['cardStyle'];
+        }
+        $store['siteSettings']['theme'] = array_merge($store['siteSettings']['theme'] ?? [], $cleanTheme);
     }
     if (isset($body['contact'])) {
         requirePermission($user, 'settings');

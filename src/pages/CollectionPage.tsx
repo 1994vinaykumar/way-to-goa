@@ -6,36 +6,54 @@ import { TourCard } from '../components/TourCard';
 import { QuoteModal } from '../components/QuoteModal';
 import { useSite } from '../context/SiteContext';
 import { GoaRegion } from '../types/travel';
+import {
+  isCompleteHolidayPackage,
+  isPureActivityPackage,
+  isSightseeingPackage,
+  isTaxiPackage,
+} from '../utils/packageFilters';
 
 type SortOption = 'recommended' | 'top_rated' | 'price_asc' | 'price_desc';
 
 export function CollectionPage() {
-  const { slug = 'goa-complete-packages' } = useParams();
+  const { slug = 'goa-packages' } = useParams();
   const { settings, packages } = useSite();
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   const [regionFilter, setRegionFilter] = useState<'all' | GoaRegion>('all');
   const [showQuote, setShowQuote] = useState(false);
 
-  const isComplete = slug === 'goa-complete-packages';
-  const isActivity = slug === 'goa-activity-packages';
+  const isPackages = slug === 'goa-packages' || slug === 'goa-complete-packages';
+  const isActivities = slug === 'goa-activities' || slug === 'goa-activity-packages';
+  const isSightseeing = slug === 'goa-sightseeing';
+  const isTaxi = slug === 'goa-taxi';
 
-  const title = isComplete
-    ? settings.homepage.packagesSectionTitle || 'Goa Complete Packages'
-    : isActivity
-    ? settings.homepage.activitiesSectionTitle || 'Goa Activity Packages'
+  const title = isPackages
+    ? settings.homepage.packagesSectionTitle || 'Goa Holiday Packages'
+    : isActivities
+    ? 'Goa Water Sports, Cruises & Adventures'
+    : isSightseeing
+    ? 'Goa Sightseeing & Waterfall Tours'
+    : isTaxi
+    ? 'Goa Private Taxi Tours'
     : 'All Goa Packages & Activities';
 
-  const subtitle = isComplete
+  const subtitle = isPackages
     ? settings.homepage.packagesSectionSubtitle
-    : isActivity
-    ? settings.homepage.activitiesSectionSubtitle
+    : isActivities
+    ? 'Scuba diving, water sports combos, dinner cruises, bungee & nightlife experiences.'
+    : isSightseeing
+    ? 'Shared A/C coach tours, Dudhsagar Falls expeditions, churches & coastal heritage.'
+    : isTaxi
+    ? 'Private A/C cab tours across North Goa, South Goa hidden beaches, forts & Dudhsagar.'
     : 'Curated stays, water sports, cruises & trails exclusively in Goa';
 
   const basePackages = useMemo(() => {
-    if (isComplete) return packages.filter((p) => p.type === 'complete_package');
-    if (isActivity) return packages.filter((p) => p.type === 'activity_package');
+    if (isPackages) return packages.filter(isCompleteHolidayPackage);
+    if (isActivities) return packages.filter(isPureActivityPackage);
+    if (isSightseeing) return packages.filter(isSightseeingPackage);
+    if (isTaxi) return packages.filter(isTaxiPackage);
     return packages;
-  }, [packages, isComplete, isActivity]);
+  }, [packages, isPackages, isActivities, isSightseeing, isTaxi]);
 
   const filtered = useMemo(() => {
     const list =
@@ -172,7 +190,7 @@ export function CollectionPage() {
             }}
           >
             <h3 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>
-              No {isComplete ? 'Goa Complete Packages' : isActivity ? 'Goa Activity Packages' : 'Packages'} Published Yet
+              No {title} Published Yet
             </h3>
             <p style={{ color: 'var(--wtg-muted)', marginBottom: 20 }}>
               Add packages directly from the Admin Panel or send us an inquiry for a customized Goa plan.

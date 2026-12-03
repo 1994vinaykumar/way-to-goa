@@ -17,6 +17,12 @@ import { TourCard } from '../components/TourCard';
 import { QuoteModal } from '../components/QuoteModal';
 import { useSite } from '../context/SiteContext';
 import { AudienceTag } from '../types/travel';
+import {
+  isCompleteHolidayPackage,
+  isPureActivityPackage,
+  isSightseeingPackage,
+  isTaxiPackage,
+} from '../utils/packageFilters';
 
 type AudienceFilter = 'all' | AudienceTag;
 
@@ -63,12 +69,22 @@ export function HomePage() {
   }, [packages.length, audience]);
 
   const completePackages = useMemo(
-    () => packages.filter((p) => p.type === 'complete_package'),
+    () => packages.filter(isCompleteHolidayPackage),
     [packages]
   );
 
   const activityPackages = useMemo(
-    () => packages.filter((p) => p.type === 'activity_package'),
+    () => packages.filter(isPureActivityPackage),
+    [packages]
+  );
+
+  const sightseeingPackages = useMemo(
+    () => packages.filter(isSightseeingPackage),
+    [packages]
+  );
+
+  const taxiPackages = useMemo(
+    () => packages.filter(isTaxiPackage),
     [packages]
   );
 
@@ -235,7 +251,69 @@ export function HomePage() {
         </div>
       )}
 
-      {/* 2. Dynamic Packages & Activities Showcase */}
+      {/* 2. Packages → 3. Activities → 4. Sightseeing → 5. Taxi */}
+      {[
+        {
+          key: 'packages',
+          title: homepage.packagesSectionTitle || 'Goa Holiday Packages',
+          subtitle: homepage.packagesSectionSubtitle,
+          to: '/collections/goa-packages',
+          cta: 'All Packages →',
+          items: completePackages,
+          bg: 'white',
+        },
+        {
+          key: 'activities',
+          title: homepage.activitiesSectionTitle || 'Goa Water Sports, Cruises & Adventures',
+          subtitle: homepage.activitiesSectionSubtitle,
+          to: '/collections/goa-activities',
+          cta: 'All Activities →',
+          items: activityPackages,
+          bg: 'sand',
+        },
+        {
+          key: 'sightseeing',
+          title: 'Goa Sightseeing & Waterfall Tours',
+          subtitle: 'Shared A/C coach tours, Dudhsagar Falls expeditions & heritage landmarks.',
+          to: '/collections/goa-sightseeing',
+          cta: 'All Sightseeing →',
+          items: sightseeingPackages,
+          bg: 'white',
+        },
+        {
+          key: 'taxi',
+          title: 'Goa Private Taxi Tours',
+          subtitle: 'Private A/C cabs across North Goa, South Goa beaches, forts & Dudhsagar.',
+          to: '/collections/goa-taxi',
+          cta: 'All Taxi Tours →',
+          items: taxiPackages,
+          bg: 'sand',
+        },
+      ].map(
+        (sec) =>
+          sec.items.length > 0 && (
+            <section key={sec.key} className={`section-wrap ${sec.bg}`}>
+              <div className="container">
+                <div className="section-head-row" data-reveal>
+                  <div>
+                    <h2 className="section-title">{renderTwoToneTitle(sec.title)}</h2>
+                    <p className="section-serif-sub">{sec.subtitle}</p>
+                  </div>
+                  <Link to={sec.to} className="outline-pill-link">
+                    {sec.cta}
+                  </Link>
+                </div>
+                <div className="cards-grid-3" data-reveal>
+                  {sec.items.slice(0, 3).map((tour) => (
+                    <TourCard key={tour.id} tour={tour} />
+                  ))}
+                </div>
+              </div>
+            </section>
+          )
+      )}
+
+      {/* 6. Explore Goa Your Way (Filter by Traveller Type) */}
       <section className="section-wrap white">
         <div className="container">
           <div className="section-head-center" data-reveal>
@@ -301,62 +379,16 @@ export function HomePage() {
               </div>
             </div>
           ) : (
-            <>
-              <div className="cards-grid-3">
-                {filteredExperiences.map((tour) => (
-                  <TourCard key={tour.id} tour={tour} />
-                ))}
-              </div>
-            </>
+            <div className="cards-grid-3">
+              {filteredExperiences.map((tour) => (
+                <TourCard key={tour.id} tour={tour} />
+              ))}
+            </div>
           )}
         </div>
       </section>
 
-      {/* 3. Dedicated Goa Complete Packages Section (when populated) */}
-      {completePackages.length > 0 && (
-        <section className="section-wrap sand">
-          <div className="container">
-            <div className="section-head-row" data-reveal>
-              <div>
-                <h2 className="section-title">{renderTwoToneTitle(homepage.packagesSectionTitle)}</h2>
-                <p className="section-serif-sub">{homepage.packagesSectionSubtitle}</p>
-              </div>
-              <Link to="/collections/goa-complete-packages" className="outline-pill-link">
-                All Complete Packages →
-              </Link>
-            </div>
-            <div className="cards-grid-3" data-reveal>
-              {completePackages.slice(0, 3).map((tour) => (
-                <TourCard key={tour.id} tour={tour} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 4. Dedicated Goa Activity Packages Section (when populated) */}
-      {activityPackages.length > 0 && (
-        <section className="section-wrap white">
-          <div className="container">
-            <div className="section-head-row" data-reveal>
-              <div>
-                <h2 className="section-title">{renderTwoToneTitle(homepage.activitiesSectionTitle)}</h2>
-                <p className="section-serif-sub">{homepage.activitiesSectionSubtitle}</p>
-              </div>
-              <Link to="/collections/goa-activity-packages" className="outline-pill-link">
-                All Activity Packages →
-              </Link>
-            </div>
-            <div className="cards-grid-3" data-reveal>
-              {activityPackages.slice(0, 3).map((tour) => (
-                <TourCard key={tour.id} tour={tour} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 5. Pure Goa Regions Showcase */}
+      {/* 7. Pure Goa Regions Showcase */}
       <section className="section-wrap sand">
         <div className="container">
           <div className="section-head-row" data-reveal>
@@ -364,7 +396,7 @@ export function HomePage() {
               <h2 className="section-title">{renderTwoToneTitle(homepage.regionsTitle)}</h2>
               <p className="section-serif-sub">{homepage.regionsSubtitle}</p>
             </div>
-            <Link to="/collections/goa-activity-packages" className="outline-pill-link">
+            <Link to="/collections/goa-activities" className="outline-pill-link">
               Browse Goa
             </Link>
           </div>

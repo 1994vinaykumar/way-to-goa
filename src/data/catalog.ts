@@ -507,8 +507,10 @@ export const INITIAL_PACKAGES: PackageItem[] = [];
 
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Home', to: '/' },
-  { label: 'Complete Packages', to: '/collections/goa-complete-packages' },
-  { label: 'Activity Packages', to: '/collections/goa-activity-packages' },
+  { label: 'Packages', to: '/collections/goa-packages' },
+  { label: 'Activities', to: '/collections/goa-activities' },
+  { label: 'Sightseeing', to: '/collections/goa-sightseeing' },
+  { label: 'Taxi', to: '/collections/goa-taxi' },
   {
     label: 'Contact',
     to: '/contact-us',

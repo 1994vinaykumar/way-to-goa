@@ -33,11 +33,12 @@ export function Footer() {
           <div>
             <div className="footer-col-title">Goa Offerings</div>
             <div className="footer-links-col">
-              <Link to="/collections/goa-complete-packages">Goa Complete Packages</Link>
-              <Link to="/collections/goa-activity-packages">Goa Activity Packages</Link>
+              <Link to="/collections/goa-packages">Goa Packages</Link>
+              <Link to="/collections/goa-activities">Goa Activities</Link>
+              <Link to="/collections/goa-sightseeing">Goa Sightseeing</Link>
+              <Link to="/collections/goa-taxi">Goa Taxi Tours</Link>
               <Link to="/search?q=North%20Goa">North Goa</Link>
               <Link to="/search?q=South%20Goa">South Goa</Link>
-              <Link to="/search?q=Islands">Grand Island &amp; Sea</Link>
             </div>
           </div>
 

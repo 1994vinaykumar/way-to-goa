@@ -338,6 +338,27 @@ export function AdminPage() {
     notify('Website restored from backup!');
   };
 
+  const handleDownloadBackup = async (backupId: string) => {
+    const res = await fetch(
+      `/api/index.php?action=download_backup&id=${encodeURIComponent(backupId)}`,
+      { headers: { 'X-Auth-Token': token } }
+    );
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      notify(errData.error || 'Failed to download backup snapshot');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${backupId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleUploadBackupFile = async (file: File) => {
     const text = await file.text();
     const parsed = JSON.parse(text);
@@ -2174,13 +2195,14 @@ export function AdminPage() {
                         <td>{(b.sizeBytes / 1024).toFixed(1)} KB</td>
                         <td>
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <a
-                              href={`/api/index.php?action=download_backup&id=${encodeURIComponent(b.id)}&token=${encodeURIComponent(token)}`}
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadBackup(b.id)}
                               className="outline-pill-link"
                               style={{ padding: '4px 10px', fontSize: 11.5 }}
                             >
                               <Download size={13} /> Download
-                            </a>
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleRestoreBackup(b.id)}

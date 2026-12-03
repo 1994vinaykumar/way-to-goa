@@ -14,14 +14,14 @@ export function Footer() {
           <div>
             <BrandLogo variant="light" />
             <p style={{ fontSize: 14, color: '#94a3b8', marginTop: 14, maxWidth: 320 }}>
-              {homepage.footerTagline} Operated by{' '}
+              {homepage.footerTagline} <strong>{contact.brandName} (way2goa.in)</strong> is a subsidiary of{' '}
               <a
                 href={contact.parentUrl}
                 target="_blank"
                 rel="noreferrer"
                 style={{ color: 'var(--wtg-amber)', fontWeight: 700 }}
               >
-                {contact.parentCompany}
+                {contact.parentCompany} (gameoftrips.in)
               </a>
               .
             </p>
@@ -42,13 +42,16 @@ export function Footer() {
           </div>
 
           <div>
-            <div className="footer-col-title">Company</div>
+            <div className="footer-col-title">Company &amp; Policies</div>
             <div className="footer-links-col">
               <Link to="/about-us">About {contact.brandName}</Link>
               <Link to="/blog">Goa Journal</Link>
               <Link to="/contact-us">Contact Us</Link>
-              <Link to="/cancellation-policy">Cancellation Policy</Link>
-              <Link to="/privacy-policy">Privacy &amp; Terms</Link>
+              <Link to="/terms-and-conditions">Terms &amp; Conditions</Link>
+              <Link to="/privacy-policy">Privacy Policy</Link>
+              <Link to="/cancellation-policy">Cancellation &amp; Refunds</Link>
+              <Link to="/service-delivery">Service Delivery</Link>
+              <Link to="/disclaimer">Disclaimer &amp; Risk Waiver</Link>
               <Link to="/admin" style={{ color: 'var(--wtg-amber)', fontWeight: 700 }}>
                 Admin Panel →
               </Link>
@@ -97,13 +100,15 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>
-            © 2026 {contact.brandName} · {contact.parentCompany} (Proprietor: {contact.proprietor})
+            © 2026 {contact.brandName} (way2goa.in), a subsidiary of {contact.parentCompany} (gameoftrips.in · Proprietor: {contact.proprietor})
             · GSTIN {contact.gstin}
           </span>
-          <div style={{ display: 'flex', gap: 18 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <Link to="/terms-and-conditions">Terms</Link>
             <Link to="/privacy-policy">Privacy</Link>
             <Link to="/cancellation-policy">Refunds</Link>
+            <Link to="/service-delivery">Delivery</Link>
+            <Link to="/disclaimer">Disclaimer</Link>
           </div>
         </div>
       </div>

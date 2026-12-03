@@ -9,7 +9,14 @@ import { TourDetailPage } from './pages/TourDetailPage';
 import { BookingPage } from './pages/BookingPage';
 import { SearchPage } from './pages/SearchPage';
 import { AdminPage } from './pages/AdminPage';
-import { AboutPage, BlogPage, ContactPage, PolicyPage } from './pages/StaticPages';
+import { AboutPage, BlogPage, ContactPage } from './pages/StaticPages';
+import {
+  CancellationPage,
+  DisclaimerPage,
+  PrivacyPage,
+  ServiceDeliveryPage,
+  TermsPage,
+} from './pages/LegalPages';
 
 function RouteTracker() {
   const { pathname } = useLocation();
@@ -26,8 +33,6 @@ function RouteTracker() {
 }
 
 function AppRoutes() {
-  const { settings } = useSite();
-  const { contact } = settings;
   const { pathname } = useLocation();
   const isAdmin = pathname.startsWith('/admin');
 
@@ -44,42 +49,11 @@ function AppRoutes() {
         <Route path="/contact-us" element={<ContactPage />} />
         <Route path="/about-us" element={<AboutPage />} />
         <Route path="/blog" element={<BlogPage />} />
-        <Route
-          path="/privacy-policy"
-          element={
-            <PolicyPage
-              title="Privacy Policy"
-              paragraphs={[
-                `${contact.brandName} (operated by ${contact.parentCompany}, Proprietor: ${contact.proprietor}, GSTIN ${contact.gstin}) respects your privacy and collects only the contact and itinerary details necessary to confirm your Goa tours, hotel stays, and transfers.`,
-                `Grievance Officer: ${contact.parentCompany}, ${contact.headOfficeAddress}. Email ${contact.email} (subject: "Privacy request") or call ${contact.secondaryPhone}.`,
-              ]}
-            />
-          }
-        />
-        <Route
-          path="/terms-and-conditions"
-          element={
-            <PolicyPage
-              title="Terms & Conditions"
-              paragraphs={[
-                `All Goa packages and activities booked via ${contact.brandName} (${contact.parentCompany}) require valid government photo ID at check-in or boarding.`,
-                `Water sports and Grand Island boat trips operate subject to coastal weather and Captain of Ports safety advisories.`,
-              ]}
-            />
-          }
-        />
-        <Route
-          path="/cancellation-policy"
-          element={
-            <PolicyPage
-              title="Cancellation Policy"
-              paragraphs={[
-                `Cancellations made 7+ days prior to the departure date qualify for a 90% refund or free date reschedule.`,
-                `Cancellations within 48 hours of departure are non-refundable unless the activity is cancelled due to weather conditions. Reach our billing desk at ${contact.secondaryPhone} or ${contact.email}.`,
-              ]}
-            />
-          }
-        />
+        <Route path="/privacy-policy" element={<PrivacyPage />} />
+        <Route path="/terms-and-conditions" element={<TermsPage />} />
+        <Route path="/cancellation-policy" element={<CancellationPage />} />
+        <Route path="/service-delivery" element={<ServiceDeliveryPage />} />
+        <Route path="/disclaimer" element={<DisclaimerPage />} />
         <Route path="*" element={<HomePage />} />
       </Routes>
       {!isAdmin && <FloatingWidgets />}

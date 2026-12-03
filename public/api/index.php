@@ -3,20 +3,27 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-// Determine secure storage directory outside public_html when possible
+// Secure storage outside public_html when possible
 $docRoot = rtrim($_SERVER['DOCUMENT_ROOT'] ?? dirname(__DIR__), '/');
 $parentDir = dirname($docRoot);
 $dataDir = is_writable($parentDir) ? ($parentDir . '/wtg-data') : ($docRoot . '/wtg-data');
 $backupDir = $dataDir . '/backups';
 $sessionDir = $dataDir . '/sessions';
+$rateDir = $dataDir . '/ratelimits';
 $uploadsDir = $docRoot . '/uploads';
 
-foreach ([$dataDir, $backupDir, $sessionDir, $uploadsDir] as $dir) {
+foreach ([$dataDir, $backupDir, $sessionDir, $rateDir, $uploadsDir] as $dir) {
     if (!is_dir($dir)) {
-        @mkdir($dir, 0755, true);
+        @mkdir($dir, 0700, true);
     }
 }
+@chmod($dataDir, 0700);
+@chmod($backupDir, 0700);
+@chmod($sessionDir, 0700);
+@chmod($rateDir, 0700);
 
 // Protect fallback directory inside webroot if ever used
 $htProtect = $dataDir . '/.htaccess';
@@ -34,9 +41,52 @@ function jsonResponse(array $payload, int $status = 200): void {
 
 function getJsonBody(): array {
     $raw = file_get_contents('php://input');
-    if (!$raw) return [];
+    if (!$raw || strlen($raw) > 2 * 1024 * 1024) return [];
     $decoded = json_decode($raw, true);
     return is_array($decoded) ? $decoded : [];
+}
+
+function getClientIp(): string {
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    return preg_replace('/[^0-9a-fA-F:.,]/', '', $ip) ?: '0.0.0.0';
+}
+
+function checkRateLimit(string $rateDir, string $bucket, int $maxHits, int $windowSeconds, bool $increment = true): bool {
+    $key = md5($bucket . '|' . getClientIp());
+    $file = $rateDir . '/' . $key . '.json';
+    $now = time();
+    $hits = [];
+    if (file_exists($file)) {
+        $raw = json_decode((string)@file_get_contents($file), true);
+        if (is_array($raw)) {
+            $hits = array_values(array_filter($raw, static fn($t) => is_int($t) && ($now - $t) < $windowSeconds));
+        }
+    }
+    if (count($hits) >= $maxHits) {
+        return false;
+    }
+    if ($increment) {
+        $hits[] = $now;
+        @file_put_contents($file, json_encode($hits));
+        @chmod($file, 0600);
+    }
+    return true;
+}
+
+function clearRateLimit(string $rateDir, string $bucket): void {
+    $key = md5($bucket . '|' . getClientIp());
+    @unlink($rateDir . '/' . $key . '.json');
+}
+
+function maskSecret(string $val): string {
+    $val = trim($val);
+    if ($val === '') return '';
+    if (strlen($val) <= 6) return str_repeat('•', strlen($val));
+    return str_repeat('•', 8) . substr($val, -4);
+}
+
+function isMaskedSecret(string $val): bool {
+    return $val === '' || str_contains($val, '•');
 }
 
 function defaultStore(): array {
@@ -44,7 +94,7 @@ function defaultStore(): array {
     return [
         'siteSettings' => [
             'homepage' => [
-                'eyebrow' => 'PURE GOA EXPERIENCES · GAME OF TRIPS',
+                'eyebrow' => 'PURE GOA EXPERIENCES · A SUBSIDIARY OF GAME OF TRIPS',
                 'heroTitle' => 'Goa, Curated the Way Locals Live It.',
                 'heroSubtitle' => 'From Grand Island scuba reefs and Dudhsagar jungle safaris to Fontainhas heritage walks and luxury sunset yachts.',
                 'heroImage' => '/images/goa-gallery/beach-huts.webp',
@@ -95,8 +145,8 @@ function defaultStore(): array {
                     ['value' => 'RAZORPAY', 'label' => 'Secure Online Booking'],
                 ],
                 'aboutHeadline' => 'Your Dedicated Pure-Goa Travel Partner',
-                'aboutBody' => 'Way To Goa is the dedicated Goa experiences division of Game of Trips, connecting travellers directly with vetted Goa boat captains, PADI dive teams, heritage guides, and handpicked resorts.',
-                'footerTagline' => 'Pure Goa complete holidays & activity packages powered by Game of Trips.',
+                'aboutBody' => 'Way To Goa (way2goa.in) is a dedicated pure-Goa subsidiary of Game of Trips (gameoftrips.in), connecting travellers directly with vetted Goa boat captains, PADI dive teams, heritage guides, and handpicked resorts.',
+                'footerTagline' => 'Pure Goa complete holidays & activity packages — a subsidiary of Game of Trips (gameoftrips.in).',
             ],
             'theme' => [
                 'presetId' => 'goan-sunset-obsidian',
@@ -221,6 +271,7 @@ function saveStore(string $storeFile, array $data): void {
     fflush($fp);
     flock($fp, LOCK_UN);
     fclose($fp);
+    @chmod($storeFile, 0600);
 }
 
 function listGoaMedia(string $docRoot): array {
@@ -256,12 +307,12 @@ function getAuthToken(): string {
         }
     }
     if (!empty($_SERVER['HTTP_X_AUTH_TOKEN'])) return trim((string)$_SERVER['HTTP_X_AUTH_TOKEN']);
-    return trim((string)($_GET['token'] ?? ''));
+    return '';
 }
 
 function requireAuth(string $sessionDir, array $store): array {
     $token = getAuthToken();
-    if ($token === '' || !preg_match('/^[a-f0-9]{32,128}$/', $token)) {
+    if ($token === '' || !preg_match('/^[a-f0-9]{64}$/', $token)) {
         jsonResponse(['ok' => false, 'error' => 'Unauthorized'], 401);
     }
     $sessFile = $sessionDir . '/' . $token . '.json';
@@ -282,17 +333,27 @@ function requireAuth(string $sessionDir, array $store): array {
     jsonResponse(['ok' => false, 'error' => 'Account disabled or missing'], 401);
 }
 
+function requirePermission(array $user, string $perm): void {
+    if (($user['role'] ?? '') === 'super_admin') return;
+    $perms = is_array($user['permissions'] ?? null) ? $user['permissions'] : [];
+    if (!in_array($perm, $perms, true)) {
+        jsonResponse(['ok' => false, 'error' => 'Forbidden: missing "' . $perm . '" permission'], 403);
+    }
+}
+
 function sendAlertEmail(array $settings, string $subject, string $body): void {
     $cfg = $settings['emailAlerts'] ?? [];
     if (empty($cfg['enabled']) || empty($cfg['notifyEmail'])) return;
-    $to = $cfg['notifyEmail'];
+    $to = filter_var($cfg['notifyEmail'], FILTER_VALIDATE_EMAIL);
+    if (!$to) return;
     $prefix = trim((string)($cfg['subjectPrefix'] ?? '[Way To Goa]'));
-    $fromName = trim((string)($cfg['fromName'] ?? 'Way To Goa'));
+    $fromName = preg_replace('/[\r\n]+/', ' ', trim((string)($cfg['fromName'] ?? 'Way To Goa')));
     $headers = "From: {$fromName} <noreply@way2goa.in>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-    if (!empty($cfg['ccEmail'])) {
+    if (!empty($cfg['ccEmail']) && filter_var($cfg['ccEmail'], FILTER_VALIDATE_EMAIL)) {
         $headers .= "Cc: {$cfg['ccEmail']}\r\n";
     }
-    @mail($to, "{$prefix} {$subject}", $body, $headers);
+    $safeSub = preg_replace('/[\r\n]+/', ' ', "{$prefix} {$subject}");
+    @mail($to, $safeSub, $body, $headers);
 }
 
 function sanitizePublicSettings(array $settings): array {
@@ -317,6 +378,100 @@ function sanitizePublicSettings(array $settings): array {
     ];
 }
 
+function sanitizeAdminSettings(array $settings): array {
+    $out = $settings;
+    $out['payment']['razorpayTestKeySecret'] = maskSecret((string)($settings['payment']['razorpayTestKeySecret'] ?? ''));
+    $out['payment']['razorpayLiveKeySecret'] = maskSecret((string)($settings['payment']['razorpayLiveKeySecret'] ?? ''));
+    $out['whatsappAlerts']['accessToken'] = maskSecret((string)($settings['whatsappAlerts']['accessToken'] ?? ''));
+    return $out;
+}
+
+function computeAuthoritativePricing(array $store, string $packageId, array $items, string $promoCode, string $payOption): array {
+    $pkg = null;
+    foreach ($store['packages'] as $p) {
+        if ($p['id'] === $packageId) {
+            $pkg = $p;
+            break;
+        }
+    }
+    if (!$pkg) {
+        jsonResponse(['ok' => false, 'error' => 'Package not found'], 404);
+    }
+    if (empty($pkg['sellable'])) {
+        jsonResponse(['ok' => false, 'error' => 'This package is currently not open for online booking'], 400);
+    }
+
+    $tiers = is_array($pkg['ticketTiers'] ?? null) && count($pkg['ticketTiers']) > 0
+        ? $pkg['ticketTiers']
+        : [['id' => 'adult', 'label' => 'Standard', 'price' => (float)$pkg['price']]];
+
+    $tierMap = [];
+    foreach ($tiers as $t) {
+        $tierMap[(string)$t['id']] = $t;
+    }
+
+    $subtotal = 0.0;
+    $summaryParts = [];
+    foreach ($items as $item) {
+        $tid = (string)($item['tierId'] ?? '');
+        $qty = max(0, min(50, (int)($item['qty'] ?? 0)));
+        if ($qty <= 0) continue;
+        if (isset($tierMap[$tid])) {
+            $unitPrice = (float)$tierMap[$tid]['price'];
+            $subtotal += $unitPrice * $qty;
+            $summaryParts[] = $qty . '× ' . $tierMap[$tid]['label'];
+        }
+    }
+
+    if ($subtotal <= 0) {
+        jsonResponse(['ok' => false, 'error' => 'Please select at least 1 guest / category'], 400);
+    }
+
+    $discount = 0.0;
+    $appliedPromo = '';
+    $code = strtoupper(trim($promoCode));
+    if ($code !== '') {
+        foreach ($store['promoCodes'] as $p) {
+            if (strtoupper((string)$p['code']) === $code && !empty($p['active'])) {
+                $notExpired = empty($p['expiresAt']) || strtotime((string)$p['expiresAt']) >= time();
+                $matchesType = ($p['appliesTo'] ?? 'all') === 'all' || $p['appliesTo'] === $pkg['type'];
+                $meetsMin = $subtotal >= (float)($p['minOrderAmount'] ?? 0);
+                if ($notExpired && $matchesType && $meetsMin) {
+                    $discount = $p['discountType'] === 'percent'
+                        ? round($subtotal * ((float)$p['discountValue'] / 100))
+                        : (float)$p['discountValue'];
+                    if (!empty($p['maxDiscount']) && $discount > (float)$p['maxDiscount']) {
+                        $discount = (float)$p['maxDiscount'];
+                    }
+                    $discount = max(0.0, min($subtotal, $discount));
+                    $appliedPromo = $code;
+                }
+                break;
+            }
+        }
+    }
+
+    $totalAmount = max(0.0, $subtotal - $discount);
+    $paySettings = $store['siteSettings']['payment'] ?? [];
+    $allowPartial = !empty($paySettings['allowPartialDeposit']);
+    $depositPercent = (int)($pkg['depositPercent'] ?? ($paySettings['defaultDepositPercent'] ?? 50));
+    if ($depositPercent < 10 || $depositPercent > 100) $depositPercent = 50;
+
+    $payableNow = ($payOption === 'partial' && $allowPartial)
+        ? (float)round(($totalAmount * $depositPercent) / 100)
+        : $totalAmount;
+
+    return [
+        'package' => $pkg,
+        'guestsSummary' => implode(', ', $summaryParts),
+        'promoCode' => $appliedPromo,
+        'discountAmount' => $discount,
+        'totalAmount' => $totalAmount,
+        'payableNow' => $payableNow,
+        'balanceAmount' => max(0.0, $totalAmount - $payableNow),
+    ];
+}
+
 $action = (string)($_GET['action'] ?? 'public_bootstrap');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $store = loadStore($storeFile);
@@ -333,11 +488,14 @@ if ($action === 'public_bootstrap') {
 
 // 2. Analytics Tracking
 if ($action === 'track' && $method === 'POST') {
+    if (!checkRateLimit($rateDir, 'track', 120, 60)) {
+        jsonResponse(['ok' => false, 'error' => 'Rate limited'], 429);
+    }
     $body = getJsonBody();
-    $visitorId = trim((string)($body['visitorId'] ?? ''));
+    $visitorId = substr(preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($body['visitorId'] ?? '')), 0, 64);
     $eventType = trim((string)($body['eventType'] ?? 'pageview'));
-    $path = trim((string)($body['path'] ?? '/'));
-    $label = trim((string)($body['label'] ?? ''));
+    $path = substr(trim((string)($body['path'] ?? '/')), 0, 120);
+    $label = substr(trim((string)($body['label'] ?? '')), 0, 120);
     $dayKey = gmdate('Y-m-d');
 
     $an = &$store['analytics'];
@@ -383,6 +541,9 @@ if ($action === 'track' && $method === 'POST') {
 
 // 3. Validate Promo Code
 if ($action === 'validate_promo' && $method === 'POST') {
+    if (!checkRateLimit($rateDir, 'promo', 25, 60)) {
+        jsonResponse(['ok' => false, 'error' => 'Too many requests, please wait a moment'], 429);
+    }
     $body = getJsonBody();
     $code = strtoupper(trim((string)($body['code'] ?? '')));
     $subtotal = (float)($body['subtotal'] ?? 0);
@@ -420,10 +581,13 @@ if ($action === 'validate_promo' && $method === 'POST') {
 
 // 4. Submit Inquiry
 if ($action === 'submit_inquiry' && $method === 'POST') {
+    if (!checkRateLimit($rateDir, 'inquiry', 15, 300)) {
+        jsonResponse(['ok' => false, 'error' => 'Too many inquiries submitted; please call or WhatsApp us directly'], 429);
+    }
     $body = getJsonBody();
-    $name = trim((string)($body['name'] ?? ''));
-    $phone = trim((string)($body['phone'] ?? ''));
-    $email = trim((string)($body['email'] ?? ''));
+    $name = substr(trim((string)($body['name'] ?? '')), 0, 120);
+    $phone = substr(trim((string)($body['phone'] ?? '')), 0, 40);
+    $email = substr(trim((string)($body['email'] ?? '')), 0, 120);
     if ($name === '' || ($phone === '' && $email === '')) {
         jsonResponse(['ok' => false, 'error' => 'Name and contact details are required'], 400);
     }
@@ -433,11 +597,11 @@ if ($action === 'submit_inquiry' && $method === 'POST') {
         'name' => $name,
         'phone' => $phone,
         'email' => $email,
-        'travelDate' => trim((string)($body['travelDate'] ?? '')),
-        'guests' => trim((string)($body['guests'] ?? '')),
-        'packageTitle' => trim((string)($body['packageTitle'] ?? 'General Goa Inquiry')),
-        'source' => trim((string)($body['source'] ?? 'website')),
-        'message' => trim((string)($body['message'] ?? '')),
+        'travelDate' => substr(trim((string)($body['travelDate'] ?? '')), 0, 40),
+        'guests' => substr(trim((string)($body['guests'] ?? '')), 0, 40),
+        'packageTitle' => substr(trim((string)($body['packageTitle'] ?? 'General Goa Inquiry')), 0, 160),
+        'source' => substr(trim((string)($body['source'] ?? 'website')), 0, 50),
+        'message' => substr(trim((string)($body['message'] ?? '')), 0, 1200),
         'status' => 'new',
         'assignedTo' => '',
         'notes' => '',
@@ -458,13 +622,20 @@ if ($action === 'submit_inquiry' && $method === 'POST') {
     jsonResponse(['ok' => true, 'inquiry' => $inquiry]);
 }
 
-// 5. Create Razorpay Order (when Key ID + Secret exist)
+// 5. Create Razorpay Order (authoritative server-side price computation)
 if ($action === 'create_razorpay_order' && $method === 'POST') {
-    $body = getJsonBody();
-    $amountInr = (int)round((float)($body['amount'] ?? 0));
-    if ($amountInr <= 0) {
-        jsonResponse(['ok' => false, 'error' => 'Invalid payment amount'], 400);
+    if (!checkRateLimit($rateDir, 'checkout', 25, 300)) {
+        jsonResponse(['ok' => false, 'error' => 'Too many checkout attempts; please wait a minute'], 429);
     }
+    $body = getJsonBody();
+    $packageId = (string)($body['packageId'] ?? '');
+    $items = is_array($body['items'] ?? null) ? $body['items'] : [];
+    $promoCode = (string)($body['promoCode'] ?? '');
+    $payOption = ($body['payOption'] ?? 'partial') === 'full' ? 'full' : 'partial';
+
+    $calc = computeAuthoritativePricing($store, $packageId, $items, $promoCode, $payOption);
+    $amountInr = (int)round($calc['payableNow']);
+
     $pay = $store['siteSettings']['payment'];
     $mode = ($pay['razorpayMode'] ?? 'test') === 'live' ? 'live' : 'test';
     $keyId = $mode === 'live' ? (string)$pay['razorpayLiveKeyId'] : (string)$pay['razorpayTestKeyId'];
@@ -495,6 +666,12 @@ if ($action === 'create_razorpay_order' && $method === 'POST') {
                 'amountPaise' => $amountInr * 100,
                 'keyId' => $keyId,
                 'mode' => $mode,
+                'pricing' => [
+                    'totalAmount' => $calc['totalAmount'],
+                    'payableNow' => $calc['payableNow'],
+                    'balanceAmount' => $calc['balanceAmount'],
+                    'discountAmount' => $calc['discountAmount'],
+                ],
             ]);
         }
     }
@@ -505,12 +682,33 @@ if ($action === 'create_razorpay_order' && $method === 'POST') {
         'amountPaise' => $amountInr * 100,
         'keyId' => $keyId,
         'mode' => $mode,
+        'pricing' => [
+            'totalAmount' => $calc['totalAmount'],
+            'payableNow' => $calc['payableNow'],
+            'balanceAmount' => $calc['balanceAmount'],
+            'discountAmount' => $calc['discountAmount'],
+        ],
     ]);
 }
 
-// 6. Complete Booking / Payment Record
+// 6. Complete Booking / Payment Record (authoritative pricing + HMAC signature verification)
 if ($action === 'complete_booking' && $method === 'POST') {
+    if (!checkRateLimit($rateDir, 'checkout', 25, 300)) {
+        jsonResponse(['ok' => false, 'error' => 'Too many checkout attempts; please wait'], 429);
+    }
     $body = getJsonBody();
+    if (empty($body['legalAccepted'])) {
+        jsonResponse(['ok' => false, 'error' => 'Please accept the Terms & Conditions and Policies before paying'], 400);
+    }
+
+    $packageId = (string)($body['packageId'] ?? '');
+    $items = is_array($body['items'] ?? null) ? $body['items'] : [];
+    $promoCode = (string)($body['promoCode'] ?? '');
+    $payOption = ($body['payOption'] ?? 'partial') === 'full' ? 'full' : 'partial';
+
+    $calc = computeAuthoritativePricing($store, $packageId, $items, $promoCode, $payOption);
+    $pkg = $calc['package'];
+
     $pay = $store['siteSettings']['payment'];
     $mode = ($pay['razorpayMode'] ?? 'test') === 'live' ? 'live' : 'test';
     $keyId = $mode === 'live' ? (string)$pay['razorpayLiveKeyId'] : (string)$pay['razorpayTestKeyId'];
@@ -520,56 +718,70 @@ if ($action === 'complete_booking' && $method === 'POST') {
     $rzpPaymentId = trim((string)($body['razorpayPaymentId'] ?? ''));
     $rzpSignature = trim((string)($body['razorpaySignature'] ?? ''));
 
-    if ($rzpOrderId !== '' && $rzpPaymentId !== '' && $rzpSignature !== '' && $secret !== '') {
+    if ($mode === 'live') {
+        if ($keyId === '' || $secret === '') {
+            jsonResponse(['ok' => false, 'error' => 'Live payment keys are not configured'], 400);
+        }
+        if ($rzpOrderId === '' || $rzpPaymentId === '' || $rzpSignature === '') {
+            jsonResponse(['ok' => false, 'error' => 'Missing Razorpay payment signature'], 400);
+        }
         $expected = hash_hmac('sha256', $rzpOrderId . '|' . $rzpPaymentId, $secret);
         if (!hash_equals($expected, $rzpSignature)) {
             jsonResponse(['ok' => false, 'error' => 'Razorpay signature verification failed'], 400);
         }
+    } elseif ($rzpOrderId !== '' && $rzpPaymentId !== '' && $rzpSignature !== '' && $secret !== '') {
+        $expected = hash_hmac('sha256', $rzpOrderId . '|' . $rzpPaymentId, $secret);
+        if (!hash_equals($expected, $rzpSignature)) {
+            jsonResponse(['ok' => false, 'error' => 'Razorpay test signature verification failed'], 400);
+        }
     }
 
-    $totalAmount = (float)($body['totalAmount'] ?? 0);
-    $paidAmount = (float)($body['paidAmount'] ?? 0);
-    $balanceAmount = max(0, $totalAmount - $paidAmount);
-    $promoCode = strtoupper(trim((string)($body['promoCode'] ?? '')));
-
-    if ($promoCode !== '') {
+    $appliedPromo = $calc['promoCode'];
+    if ($appliedPromo !== '') {
         foreach ($store['promoCodes'] as &$p) {
-            if (strtoupper((string)$p['code']) === $promoCode) {
+            if (strtoupper((string)$p['code']) === $appliedPromo) {
                 $p['usageCount'] = (int)($p['usageCount'] ?? 0) + 1;
             }
         }
         unset($p);
     }
 
+    $customerName = substr(trim((string)($body['customerName'] ?? '')), 0, 120);
+    $customerEmail = substr(trim((string)($body['customerEmail'] ?? '')), 0, 120);
+    $customerPhone = substr(trim((string)($body['customerPhone'] ?? '')), 0, 40);
+    if ($customerName === '' || $customerEmail === '' || $customerPhone === '') {
+        jsonResponse(['ok' => false, 'error' => 'Traveller name, email, and phone are required'], 400);
+    }
+
     $ref = 'WTG-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
     $paymentRecord = [
         'id' => 'pay_' . bin2hex(random_bytes(5)),
         'bookingRef' => $ref,
-        'packageId' => (string)($body['packageId'] ?? ''),
-        'packageTitle' => (string)($body['packageTitle'] ?? ''),
-        'packageType' => (string)($body['packageType'] ?? ''),
-        'departureDate' => (string)($body['departureDate'] ?? ''),
-        'guestsSummary' => (string)($body['guestsSummary'] ?? ''),
-        'customerName' => trim((string)($body['customerName'] ?? '')),
-        'customerEmail' => trim((string)($body['customerEmail'] ?? '')),
-        'customerPhone' => trim((string)($body['customerPhone'] ?? '')),
-        'specialRequests' => trim((string)($body['specialRequests'] ?? '')),
-        'promoCode' => $promoCode,
-        'discountAmount' => (float)($body['discountAmount'] ?? 0),
-        'totalAmount' => $totalAmount,
-        'paidAmount' => $paidAmount,
-        'balanceAmount' => $balanceAmount,
+        'packageId' => $pkg['id'],
+        'packageTitle' => $pkg['title'],
+        'packageType' => $pkg['type'],
+        'departureDate' => substr(trim((string)($body['departureDate'] ?? '')), 0, 40),
+        'guestsSummary' => $calc['guestsSummary'],
+        'customerName' => $customerName,
+        'customerEmail' => $customerEmail,
+        'customerPhone' => $customerPhone,
+        'specialRequests' => substr(trim((string)($body['specialRequests'] ?? '')), 0, 600),
+        'promoCode' => $appliedPromo,
+        'discountAmount' => $calc['discountAmount'],
+        'totalAmount' => $calc['totalAmount'],
+        'paidAmount' => $calc['payableNow'],
+        'balanceAmount' => $calc['balanceAmount'],
         'paymentMode' => $mode,
         'razorpayKeyUsed' => $keyId !== '' ? substr($keyId, 0, 14) . '...' : 'Test Simulation',
         'razorpayPaymentId' => $rzpPaymentId !== '' ? $rzpPaymentId : ('test_pay_' . substr(bin2hex(random_bytes(4)), 0, 8)),
         'razorpayOrderId' => $rzpOrderId,
-        'status' => $balanceAmount > 0 ? 'partial' : 'paid',
+        'status' => $calc['balanceAmount'] > 0 ? 'partial' : 'paid',
+        'legalConsentAt' => gmdate('c'),
         'createdAt' => gmdate('c'),
     ];
 
     array_unshift($store['payments'], $paymentRecord);
 
-    // Increment accepted metrics
     $dayKey = gmdate('Y-m-d');
     if (!isset($store['analytics']['daily'][$dayKey])) {
         $store['analytics']['daily'][$dayKey] = ['visitors' => 0, 'pageViews' => 0, 'clicks' => 0, 'accepted' => 0];
@@ -582,16 +794,19 @@ if ($action === 'complete_booking' && $method === 'POST') {
     if (!empty($store['siteSettings']['emailAlerts']['notifyOnPayment'])) {
         sendAlertEmail(
             $store['siteSettings'],
-            "Payment Received ({$ref}) - ₹{$paidAmount}",
-            "Booking Ref: {$ref}\nCustomer: {$paymentRecord['customerName']} ({$paymentRecord['customerPhone']})\nPackage: {$paymentRecord['packageTitle']}\nDate: {$paymentRecord['departureDate']}\nPaid: ₹{$paidAmount} / Total: ₹{$totalAmount}\nMode: {$mode}\nRazorpay ID: {$paymentRecord['razorpayPaymentId']}\n"
+            "Booking Request & Payment ({$ref}) - ₹{$calc['payableNow']}",
+            "Booking Ref: {$ref}\nCustomer: {$customerName} ({$customerPhone})\nPackage: {$pkg['title']} ({$calc['guestsSummary']})\nDate: {$paymentRecord['departureDate']}\nPaid: ₹{$calc['payableNow']} / Total: ₹{$calc['totalAmount']}\nMode: {$mode}\nRazorpay ID: {$paymentRecord['razorpayPaymentId']}\n"
         );
     }
 
     jsonResponse(['ok' => true, 'booking' => $paymentRecord]);
 }
 
-// 7. Login / Logout / Me
+// 7. Login / Logout / Me (with brute-force lockout)
 if ($action === 'login' && $method === 'POST') {
+    if (!checkRateLimit($rateDir, 'login_fail', 5, 900, false)) {
+        jsonResponse(['ok' => false, 'error' => 'Too many failed login attempts. Locked for 15 minutes.'], 429);
+    }
     $body = getJsonBody();
     $email = strtolower(trim((string)($body['email'] ?? '')));
     $password = (string)($body['password'] ?? '');
@@ -602,23 +817,28 @@ if ($action === 'login' && $method === 'POST') {
                 jsonResponse(['ok' => false, 'error' => 'Account is disabled'], 403);
             }
             if (!password_verify($password, (string)$u['passwordHash'])) {
+                checkRateLimit($rateDir, 'login_fail', 5, 900, true);
                 jsonResponse(['ok' => false, 'error' => 'Invalid credentials'], 401);
             }
+            clearRateLimit($rateDir, 'login_fail');
             $token = bin2hex(random_bytes(32));
-            file_put_contents($sessionDir . '/' . $token . '.json', json_encode([
+            $sessPath = $sessionDir . '/' . $token . '.json';
+            file_put_contents($sessPath, json_encode([
                 'userId' => $u['id'],
                 'expiresAt' => time() + 86400 * 7,
             ]));
+            @chmod($sessPath, 0600);
             unset($u['passwordHash']);
             jsonResponse(['ok' => true, 'token' => $token, 'user' => $u]);
         }
     }
+    checkRateLimit($rateDir, 'login_fail', 5, 900, true);
     jsonResponse(['ok' => false, 'error' => 'Invalid credentials'], 401);
 }
 
 if ($action === 'logout') {
     $token = getAuthToken();
-    if ($token !== '' && preg_match('/^[a-f0-9]{32,128}$/', $token)) {
+    if ($token !== '' && preg_match('/^[a-f0-9]{64}$/', $token)) {
         @unlink($sessionDir . '/' . $token . '.json');
     }
     jsonResponse(['ok' => true]);
@@ -629,7 +849,7 @@ if ($action === 'me') {
     jsonResponse(['ok' => true, 'user' => $user]);
 }
 
-// 8. Admin Dashboard Full State
+// 8. Admin Dashboard Full State (masked secrets)
 if ($action === 'admin_dashboard') {
     $user = requireAuth($sessionDir, $store);
     $safeUsers = array_map(static function ($u) {
@@ -643,7 +863,7 @@ if ($action === 'admin_dashboard') {
     jsonResponse([
         'ok' => true,
         'currentUser' => $user,
-        'siteSettings' => $store['siteSettings'],
+        'siteSettings' => sanitizeAdminSettings($store['siteSettings']),
         'packages' => array_values($store['packages']),
         'promoCodes' => array_values($store['promoCodes']),
         'users' => $safeUsers,
@@ -655,9 +875,10 @@ if ($action === 'admin_dashboard') {
     ]);
 }
 
-// 9. Packages CRUD (Goa Complete Packages & Goa Activity Packages)
+// 9. Packages CRUD
 if ($action === 'save_package' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    requirePermission($user, 'packages');
     $body = getJsonBody();
     $pkg = $body['package'] ?? null;
     if (!is_array($pkg) || empty($pkg['title'])) {
@@ -688,7 +909,8 @@ if ($action === 'save_package' && $method === 'POST') {
 }
 
 if ($action === 'delete_package' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    requirePermission($user, 'packages');
     $body = getJsonBody();
     $id = (string)($body['id'] ?? '');
     $store['packages'] = array_values(array_filter($store['packages'], static fn($p) => $p['id'] !== $id));
@@ -698,7 +920,8 @@ if ($action === 'delete_package' && $method === 'POST') {
 
 // 10. Promo Codes CRUD
 if ($action === 'save_promo' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    requirePermission($user, 'promos');
     $body = getJsonBody();
     $promo = $body['promo'] ?? null;
     if (!is_array($promo) || empty($promo['code'])) {
@@ -725,7 +948,8 @@ if ($action === 'save_promo' && $method === 'POST') {
 }
 
 if ($action === 'delete_promo' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    requirePermission($user, 'promos');
     $body = getJsonBody();
     $id = (string)($body['id'] ?? '');
     $store['promoCodes'] = array_values(array_filter($store['promoCodes'], static fn($p) => $p['id'] !== $id));
@@ -733,33 +957,71 @@ if ($action === 'delete_promo' && $method === 'POST') {
     jsonResponse(['ok' => true, 'promoCodes' => $store['promoCodes']]);
 }
 
-// 11. Site Settings Save (Homepage, Theme, Contact, Payment, Email, WhatsApp)
+// 11. Site Settings Save (RBAC + preserves masked secrets)
 if ($action === 'save_settings' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
     $body = getJsonBody();
-    foreach (['homepage', 'theme', 'contact', 'payment', 'emailAlerts', 'whatsappAlerts'] as $section) {
-        if (isset($body[$section]) && is_array($body[$section])) {
-            $store['siteSettings'][$section] = array_merge($store['siteSettings'][$section] ?? [], $body[$section]);
-        }
+
+    if (isset($body['homepage'])) {
+        requirePermission($user, 'homepage');
+        $store['siteSettings']['homepage'] = array_merge($store['siteSettings']['homepage'] ?? [], (array)$body['homepage']);
     }
+    if (isset($body['theme'])) {
+        requirePermission($user, 'theme');
+        $store['siteSettings']['theme'] = array_merge($store['siteSettings']['theme'] ?? [], (array)$body['theme']);
+    }
+    if (isset($body['contact'])) {
+        requirePermission($user, 'settings');
+        $store['siteSettings']['contact'] = array_merge($store['siteSettings']['contact'] ?? [], (array)$body['contact']);
+    }
+    if (isset($body['payment']) && is_array($body['payment'])) {
+        requirePermission($user, 'settings');
+        $incoming = $body['payment'];
+        foreach (['razorpayTestKeySecret', 'razorpayLiveKeySecret'] as $secKey) {
+            if (isset($incoming[$secKey]) && isMaskedSecret((string)$incoming[$secKey])) {
+                unset($incoming[$secKey]);
+            }
+        }
+        $store['siteSettings']['payment'] = array_merge($store['siteSettings']['payment'] ?? [], $incoming);
+    }
+    if (isset($body['emailAlerts']) && is_array($body['emailAlerts'])) {
+        requirePermission($user, 'settings');
+        $store['siteSettings']['emailAlerts'] = array_merge($store['siteSettings']['emailAlerts'] ?? [], $body['emailAlerts']);
+    }
+    if (isset($body['whatsappAlerts']) && is_array($body['whatsappAlerts'])) {
+        requirePermission($user, 'settings');
+        $incomingWa = $body['whatsappAlerts'];
+        if (isset($incomingWa['accessToken']) && isMaskedSecret((string)$incomingWa['accessToken'])) {
+            unset($incomingWa['accessToken']);
+        }
+        $store['siteSettings']['whatsappAlerts'] = array_merge($store['siteSettings']['whatsappAlerts'] ?? [], $incomingWa);
+    }
+
     saveStore($storeFile, $store);
-    jsonResponse(['ok' => true, 'siteSettings' => $store['siteSettings']]);
+    jsonResponse(['ok' => true, 'siteSettings' => sanitizeAdminSettings($store['siteSettings'])]);
 }
 
-// 12. Admins & Employees CRUD
+// 12. Admins & Employees CRUD (RBAC + strong password)
 if ($action === 'save_user' && $method === 'POST') {
     $actor = requireAuth($sessionDir, $store);
+    requirePermission($actor, 'team');
     $body = getJsonBody();
     $u = $body['user'] ?? null;
     if (!is_array($u) || empty($u['name']) || empty($u['email'])) {
         jsonResponse(['ok' => false, 'error' => 'Name and email are required'], 400);
     }
+    if (($u['role'] ?? '') === 'super_admin' && ($actor['role'] ?? '') !== 'super_admin') {
+        jsonResponse(['ok' => false, 'error' => 'Only a Super Admin can create or modify a Super Admin'], 403);
+    }
     $newPassword = trim((string)($u['password'] ?? ''));
     unset($u['password']);
+    if ($newPassword !== '' && strlen($newPassword) < 8) {
+        jsonResponse(['ok' => false, 'error' => 'Password must be at least 8 characters'], 400);
+    }
 
     if (empty($u['id'])) {
         if ($newPassword === '') {
-            jsonResponse(['ok' => false, 'error' => 'Password is required for a new user'], 400);
+            jsonResponse(['ok' => false, 'error' => 'Password (min 8 chars) is required for a new user'], 400);
         }
         foreach ($store['users'] as $existing) {
             if (strtolower((string)$existing['email']) === strtolower((string)$u['email'])) {
@@ -773,6 +1035,9 @@ if ($action === 'save_user' && $method === 'POST') {
     } else {
         foreach ($store['users'] as $idx => $existing) {
             if ($existing['id'] === $u['id']) {
+                if (($existing['role'] ?? '') === 'super_admin' && ($actor['role'] ?? '') !== 'super_admin') {
+                    jsonResponse(['ok' => false, 'error' => 'Only a Super Admin can modify a Super Admin'], 403);
+                }
                 $u['passwordHash'] = $newPassword !== ''
                     ? password_hash($newPassword, PASSWORD_DEFAULT)
                     : $existing['passwordHash'];
@@ -793,10 +1058,16 @@ if ($action === 'save_user' && $method === 'POST') {
 
 if ($action === 'delete_user' && $method === 'POST') {
     $actor = requireAuth($sessionDir, $store);
+    requirePermission($actor, 'team');
     $body = getJsonBody();
     $id = (string)($body['id'] ?? '');
     if ($id === $actor['id']) {
         jsonResponse(['ok' => false, 'error' => 'You cannot delete your own active account'], 400);
+    }
+    foreach ($store['users'] as $existing) {
+        if ($existing['id'] === $id && ($existing['role'] ?? '') === 'super_admin' && ($actor['role'] ?? '') !== 'super_admin') {
+            jsonResponse(['ok' => false, 'error' => 'Only a Super Admin can delete a Super Admin'], 403);
+        }
     }
     $store['users'] = array_values(array_filter($store['users'], static fn($u) => $u['id'] !== $id));
     saveStore($storeFile, $store);
@@ -809,7 +1080,8 @@ if ($action === 'delete_user' && $method === 'POST') {
 
 // 13. Inquiries & Payments Status Updates
 if ($action === 'update_inquiry' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    requirePermission($user, 'inquiries');
     $body = getJsonBody();
     $id = (string)($body['id'] ?? '');
     foreach ($store['inquiries'] as $idx => $inq) {
@@ -836,7 +1108,8 @@ if ($action === 'update_inquiry' && $method === 'POST') {
 }
 
 if ($action === 'update_payment' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    requirePermission($user, 'payments');
     $body = getJsonBody();
     $id = (string)($body['id'] ?? '');
     foreach ($store['payments'] as $idx => $p) {
@@ -849,10 +1122,14 @@ if ($action === 'update_payment' && $method === 'POST') {
     jsonResponse(['ok' => true, 'payments' => array_values($store['payments'])]);
 }
 
-// 14. Media Image Upload
+// 14. Media Image Upload (MIME + getimagesize verified)
 if ($action === 'upload_image' && $method === 'POST') {
-    requireAuth($sessionDir, $store);
+    $user = requireAuth($sessionDir, $store);
+    if (($user['role'] ?? '') !== 'super_admin' && !in_array('media', $user['permissions'] ?? [], true) && !in_array('packages', $user['permissions'] ?? [], true)) {
+        jsonResponse(['ok' => false, 'error' => 'Forbidden'], 403);
+    }
     if (!empty($_FILES['file']['tmp_name'])) {
+        $tmpPath = (string)$_FILES['file']['tmp_name'];
         $origName = (string)$_FILES['file']['name'];
         $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
         if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
@@ -861,11 +1138,16 @@ if ($action === 'upload_image' && $method === 'POST') {
         if ((int)$_FILES['file']['size'] > 6 * 1024 * 1024) {
             jsonResponse(['ok' => false, 'error' => 'File must be under 6 MB'], 400);
         }
+        $imgInfo = @getimagesize($tmpPath);
+        if ($imgInfo === false || !in_array($imgInfo['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            jsonResponse(['ok' => false, 'error' => 'Invalid or corrupted image content'], 400);
+        }
         $safeBase = preg_replace('/[^a-zA-Z0-9_-]+/', '-', pathinfo($origName, PATHINFO_FILENAME));
         $destName = strtolower(trim((string)$safeBase, '-')) . '-' . substr(bin2hex(random_bytes(3)), 0, 6) . '.' . $ext;
-        if (!move_uploaded_file($_FILES['file']['tmp_name'], $uploadsDir . '/' . $destName)) {
+        if (!move_uploaded_file($tmpPath, $uploadsDir . '/' . $destName)) {
             jsonResponse(['ok' => false, 'error' => 'Failed to save uploaded image'], 500);
         }
+        @chmod($uploadsDir . '/' . $destName, 0644);
         jsonResponse(['ok' => true, 'url' => '/uploads/' . $destName, 'media' => listGoaMedia($docRoot)]);
     }
     jsonResponse(['ok' => false, 'error' => 'No image file provided'], 400);
@@ -874,12 +1156,14 @@ if ($action === 'upload_image' && $method === 'POST') {
 // 15. Backups & Restore
 if ($action === 'create_backup' && $method === 'POST') {
     $actor = requireAuth($sessionDir, $store);
+    requirePermission($actor, 'backups');
     $body = getJsonBody();
-    $label = trim((string)($body['label'] ?? 'Manual Snapshot'));
+    $label = substr(trim((string)($body['label'] ?? 'Manual Snapshot')), 0, 80);
     $id = 'bkp_' . gmdate('Ymd_His') . '_' . substr(bin2hex(random_bytes(2)), 0, 4);
     $file = $backupDir . '/' . $id . '.json';
     $payload = json_encode($store, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     file_put_contents($file, $payload);
+    @chmod($file, 0600);
 
     array_unshift($store['backupsMeta'], [
         'id' => $id,
@@ -896,7 +1180,8 @@ if ($action === 'create_backup' && $method === 'POST') {
 }
 
 if ($action === 'download_backup') {
-    requireAuth($sessionDir, $store);
+    $actor = requireAuth($sessionDir, $store);
+    requirePermission($actor, 'backups');
     $id = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_GET['id'] ?? ''));
     $file = $backupDir . '/' . $id . '.json';
     if ($id === '' || !file_exists($file)) {
@@ -909,6 +1194,7 @@ if ($action === 'download_backup') {
 
 if ($action === 'restore_backup' && $method === 'POST') {
     $actor = requireAuth($sessionDir, $store);
+    requirePermission($actor, 'backups');
     $body = getJsonBody();
     $snapshot = null;
 
@@ -923,13 +1209,15 @@ if ($action === 'restore_backup' && $method === 'POST') {
         $snapshot = $body['snapshot'];
     }
 
-    if (!is_array($snapshot) || !isset($snapshot['siteSettings'])) {
+    if (!is_array($snapshot) || !isset($snapshot['siteSettings']) || !is_array($snapshot['packages'] ?? null)) {
         jsonResponse(['ok' => false, 'error' => 'Invalid backup structure'], 400);
     }
 
-    // Create automatic safety snapshot before overwriting
     $safetyId = 'bkp_prerestore_' . gmdate('Ymd_His');
-    file_put_contents($backupDir . '/' . $safetyId . '.json', json_encode($store, JSON_PRETTY_PRINT));
+    $safetyFile = $backupDir . '/' . $safetyId . '.json';
+    file_put_contents($safetyFile, json_encode($store, JSON_PRETTY_PRINT));
+    @chmod($safetyFile, 0600);
+
     $existingMeta = $store['backupsMeta'] ?? [];
     array_unshift($existingMeta, [
         'id' => $safetyId,
@@ -937,9 +1225,12 @@ if ($action === 'restore_backup' && $method === 'POST') {
         'createdAt' => gmdate('c'),
         'createdBy' => $actor['name'],
         'packageCount' => count($store['packages']),
-        'sizeBytes' => filesize($backupDir . '/' . $safetyId . '.json') ?: 0,
+        'sizeBytes' => filesize($safetyFile) ?: 0,
     ]);
 
+    if (empty($snapshot['users']) || !is_array($snapshot['users'])) {
+        $snapshot['users'] = $store['users'];
+    }
     $snapshot['backupsMeta'] = array_slice($existingMeta, 0, 25);
     saveStore($storeFile, $snapshot);
     jsonResponse(['ok' => true, 'message' => 'Restored successfully (pre-restore safety backup saved)']);

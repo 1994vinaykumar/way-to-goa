@@ -72,6 +72,7 @@ export function BookingPage() {
   const [phone, setPhone] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [confirmedRef, setConfirmedRef] = useState('');
 
@@ -148,28 +149,24 @@ export function BookingPage() {
     razorpayOrderId = '',
     razorpaySignature = ''
   ) => {
-    const guestsSummary = tiers
+    const items = tiers
       .filter((t) => (quantities[t.id] || 0) > 0)
-      .map((t) => `${quantities[t.id]}× ${t.label}`)
-      .join(', ');
+      .map((t) => ({ tierId: t.id, qty: quantities[t.id] }));
 
     const res = await fetch('/api/index.php?action=complete_booking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         packageId: tour.id,
-        packageTitle: tour.title,
-        packageType: tour.type,
+        items,
+        promoCode: appliedPromo,
+        payOption,
+        legalAccepted,
         departureDate: formattedSelectedDate,
-        guestsSummary,
         customerName: `${salutation}. ${fullName.trim()}`,
         customerEmail: email.trim(),
         customerPhone: phone.trim(),
         specialRequests: specialRequests.trim(),
-        promoCode: appliedPromo,
-        discountAmount,
-        totalAmount,
-        paidAmount: payableNow,
         razorpayPaymentId,
         razorpayOrderId,
         razorpaySignature,
@@ -185,21 +182,40 @@ export function BookingPage() {
   };
 
   const handleRazorpayCheckout = async () => {
+    if (!legalAccepted) {
+      setPaymentError(
+        'Please accept the Terms & Conditions, Cancellation Policy, and Adventure Risk Waiver before proceeding.'
+      );
+      return;
+    }
     setProcessing(true);
     setPaymentError('');
     try {
+      const items = tiers
+        .filter((t) => (quantities[t.id] || 0) > 0)
+        .map((t) => ({ tierId: t.id, qty: quantities[t.id] }));
+
       const orderRes = await fetch('/api/index.php?action=create_razorpay_order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: payableNow }),
+        body: JSON.stringify({
+          packageId: tour.id,
+          items,
+          promoCode: appliedPromo,
+          payOption,
+        }),
       });
       const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.ok) {
+        throw new Error(orderData.error || 'Could not initiate payment order');
+      }
       const activeKey = orderData.keyId || settings.paymentPublic.razorpayKeyId;
+      const orderAmountPaise = Number(orderData.amountPaise || payableNow * 100);
 
       if (activeKey && window.Razorpay) {
         const rzp = new window.Razorpay({
           key: activeKey,
-          amount: payableNow * 100,
+          amount: orderAmountPaise,
           currency: settings.paymentPublic.currency || 'INR',
           name: settings.contact.brandName,
           description: `${tour.title} (${formattedSelectedDate})`,
@@ -547,6 +563,51 @@ export function BookingPage() {
                   )}
                 </div>
 
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    background: legalAccepted ? '#f0fdf4' : '#fffbeb',
+                    border: `1px solid ${legalAccepted ? '#bbf7d0' : '#fde68a'}`,
+                    borderRadius: 10,
+                    padding: '12px 14px',
+                    marginBottom: 18,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={legalAccepted}
+                    onChange={(e) => {
+                      setLegalAccepted(e.target.checked);
+                      if (e.target.checked) setPaymentError('');
+                    }}
+                    style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0 }}
+                  />
+                  <span>
+                    I confirm I have read and agree to the{' '}
+                    <Link to="/terms-and-conditions" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', fontWeight: 700 }}>
+                      Terms &amp; Conditions
+                    </Link>
+                    ,{' '}
+                    <Link to="/privacy-policy" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', fontWeight: 700 }}>
+                      Privacy Policy
+                    </Link>
+                    ,{' '}
+                    <Link to="/cancellation-policy" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', fontWeight: 700 }}>
+                      Cancellation &amp; Refund Policy
+                    </Link>
+                    , and{' '}
+                    <Link to="/disclaimer" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', fontWeight: 700 }}>
+                      Risk Waiver
+                    </Link>{' '}
+                    of {settings.contact.brandName} (subsidiary of {settings.contact.parentCompany} / gameoftrips.in).
+                  </span>
+                </label>
+
                 {paymentError && (
                   <div style={{ background: '#fef2f2', color: '#b91c1c', padding: 12, borderRadius: 8, marginBottom: 16, fontSize: 13.5 }}>
                     {paymentError}
@@ -557,7 +618,13 @@ export function BookingPage() {
                   <button type="button" onClick={() => setStep(2)} style={{ background: '#fff', border: '1px solid #d1d5db', borderRadius: 8, padding: '10px 16px', fontWeight: 700 }}>
                     ← Edit Details
                   </button>
-                  <button type="button" className="btn-primary-amber" onClick={handleRazorpayCheckout} disabled={processing}>
+                  <button
+                    type="button"
+                    className="btn-primary-amber"
+                    onClick={handleRazorpayCheckout}
+                    disabled={processing}
+                    style={!legalAccepted ? { opacity: 0.72 } : undefined}
+                  >
                     {processing ? 'Processing...' : `Pay ₹${payableNow.toLocaleString('en-IN')} with Razorpay`}
                   </button>
                 </div>

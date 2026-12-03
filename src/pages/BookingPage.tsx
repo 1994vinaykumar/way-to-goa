@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useSite } from '../context/SiteContext';
@@ -30,6 +30,7 @@ const MONTHS = [
 
 export function BookingPage() {
   const { slug = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const { packages, settings, trackEvent } = useSite();
   const tour = packages.find((p) => p.slug === slug);
 
@@ -52,10 +53,14 @@ export function BookingPage() {
     ];
   }, [tour]);
 
+  const initialTierId = searchParams.get('tier') || tiers[0]?.id || 'adult';
+  const initialGuests = Math.max(1, Number(searchParams.get('guests') || 1));
+  const initialPayMode = searchParams.get('pay') === 'full' ? 'full' : 'partial';
+
   const [quantities, setQuantities] = useState<Record<string, number>>(() => ({
-    [tiers[0]?.id ?? 'adult']: 1,
+    [initialTierId]: initialGuests,
   }));
-  const [payOption, setPayOption] = useState<'partial' | 'full'>('partial');
+  const [payOption, setPayOption] = useState<'partial' | 'full'>(initialPayMode);
   const [couponCode, setCouponCode] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<string>('');
   const [discountAmount, setDiscountAmount] = useState(0);

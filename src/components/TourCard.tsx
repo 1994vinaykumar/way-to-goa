@@ -16,6 +16,7 @@ export function TourCard({ tour }: TourCardProps) {
   const saved = isSaved(tour.id);
 
   const photos = tour.gallery.length > 0 ? tour.gallery : [tour.image];
+  const tiers = tour.ticketTiers || [];
   const savings =
     tour.originalPrice && tour.originalPrice > tour.price
       ? tour.originalPrice - tour.price
@@ -110,6 +111,34 @@ export function TourCard({ tour }: TourCardProps) {
 
         <p className="modern-card-hook">{tour.hook}</p>
 
+        {tiers.length > 1 && (
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 6,
+              marginBottom: 12,
+            }}
+          >
+            {tiers.slice(0, 3).map((tier) => (
+              <span
+                key={tier.id}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 6,
+                  padding: '3px 7px',
+                  color: '#334155',
+                }}
+              >
+                {tier.label}: ₹{tier.price.toLocaleString('en-IN')}
+              </span>
+            ))}
+          </div>
+        )}
+
         <div className="modern-card-footer">
           <div className="card-price-block">
             {savings > 0 && (
@@ -123,6 +152,11 @@ export function TourCard({ tour }: TourCardProps) {
               </div>
             )}
             <div>
+              {tiers.length > 1 && (
+                <span style={{ fontSize: 11, color: 'var(--wtg-muted)', fontWeight: 600, marginRight: 4 }}>
+                  From
+                </span>
+              )}
               <span className="card-price-now">₹{tour.price.toLocaleString('en-IN')}</span>{' '}
               <span className="card-price-suffix">
                 {tour.priceSuffix ? `/ ${tour.priceSuffix}` : '/ Guest'}

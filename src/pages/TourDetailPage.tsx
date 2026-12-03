@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Camera,
@@ -28,13 +28,23 @@ export function TourDetailPage() {
   const { isSaved, toggleSaved } = useWishlist();
 
   const tour = packages.find((p) => p.slug === slug);
+  const tiers = tour?.ticketTiers && tour.ticketTiers.length > 0 ? tour.ticketTiers : [];
 
+  const [selectedTierId, setSelectedTierId] = useState<string>('');
   const [showQuoteModal, setShowQuoteModal] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [guests, setGuests] = useState(2);
   const [payMode, setPayMode] = useState<'partial' | 'full'>('partial');
+
+  useEffect(() => {
+    if (tiers.length > 0) {
+      setSelectedTierId(tiers[0].id);
+    } else {
+      setSelectedTierId('');
+    }
+  }, [slug, tiers.length]);
 
   if (!tour) {
     return (
@@ -54,17 +64,19 @@ export function TourDetailPage() {
     );
   }
 
+  const activeTier = tiers.find((t) => t.id === selectedTierId) || tiers[0] || null;
+  const activeUnitPrice = activeTier ? activeTier.price : tour.price;
   const relatedTours = packages.filter((t) => t.id !== tour.id).slice(0, 3);
   const photos = tour.gallery.length >= 3 ? tour.gallery : [tour.image, tour.image, tour.image];
-  const totalEstimate = tour.price * guests;
+  const totalEstimate = activeUnitPrice * guests;
   const depositPercent = tour.depositPercent || settings.paymentPublic.defaultDepositPercent || 50;
   const dueNow =
     payMode === 'partial' && settings.paymentPublic.allowPartialDeposit
       ? Math.round((totalEstimate * depositPercent) / 100)
       : totalEstimate;
   const savings =
-    tour.originalPrice && tour.originalPrice > tour.price
-      ? tour.originalPrice - tour.price
+    tour.originalPrice && tour.originalPrice > activeUnitPrice
+      ? tour.originalPrice - activeUnitPrice
       : 0;
 
   return (
@@ -347,12 +359,58 @@ export function TourDetailPage() {
 
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 16 }}>
               <span style={{ fontSize: 30, fontWeight: 800, color: '#0f172a' }}>
-                ₹{tour.price.toLocaleString('en-IN')}
+                ₹{activeUnitPrice.toLocaleString('en-IN')}
               </span>
               <span style={{ fontSize: 13.5, color: 'var(--wtg-muted)' }}>
-                {tour.priceSuffix ? `/ ${tour.priceSuffix}` : '/ Person'}
+                {activeTier?.description ? `/ ${activeTier.description}` : tour.priceSuffix ? `/ ${tour.priceSuffix}` : '/ Person'}
               </span>
             </div>
+
+            {tiers.length > 0 && (
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>
+                  CHOOSE PACKAGE CATEGORY / OPTION
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {tiers.map((tier) => {
+                    const selected = activeTier?.id === tier.id;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => setSelectedTierId(tier.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: 10,
+                          border: selected ? '2px solid var(--wtg-dark)' : '1px solid #d1d5db',
+                          background: selected ? '#f8fafc' : '#ffffff',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a' }}>
+                            {tier.label}
+                          </div>
+                          {tier.description && (
+                            <div style={{ fontSize: 11.5, color: 'var(--wtg-muted)' }}>
+                              {tier.description}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--wtg-teal)', whiteSpace: 'nowrap' }}>
+                          ₹{tier.price.toLocaleString('en-IN')}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div
               style={{
@@ -366,7 +424,7 @@ export function TourDetailPage() {
               }}
             >
               <div>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>Guests</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>Guests / Units</div>
                 <div style={{ fontSize: 12, color: 'var(--wtg-muted)' }}>Select count</div>
               </div>
               <div className="stepper-control">
@@ -416,7 +474,7 @@ export function TourDetailPage() {
 
             <div style={{ background: '#f8fafc', borderRadius: 10, padding: '12px 14px', marginBottom: 16, fontSize: 13.5 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span>Total ({guests}× ₹{tour.price.toLocaleString('en-IN')})</span>
+                <span>Total ({guests}× ₹{activeUnitPrice.toLocaleString('en-IN')})</span>
                 <strong>₹{totalEstimate.toLocaleString('en-IN')}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--wtg-teal)', fontWeight: 800 }}>
@@ -430,7 +488,11 @@ export function TourDetailPage() {
                 type="button"
                 className="btn-primary-dark"
                 style={{ width: '100%', marginBottom: 10 }}
-                onClick={() => navigate(`/book/${tour.slug}`)}
+                onClick={() =>
+                  navigate(
+                    `/book/${tour.slug}?tier=${encodeURIComponent(activeTier?.id || '')}&guests=${guests}&pay=${payMode}`
+                  )
+                }
               >
                 Book Online · ₹{dueNow.toLocaleString('en-IN')}
               </button>
@@ -474,7 +536,7 @@ export function TourDetailPage() {
       </div>
 
       {showQuoteModal && (
-        <QuoteModal tourTitle={tour.title} onClose={() => setShowQuoteModal(false)} />
+        <QuoteModal tourTitle={`${tour.title}${activeTier ? ` (${activeTier.label})` : ''}`} onClose={() => setShowQuoteModal(false)} />
       )}
 
       {lightboxOpen && (

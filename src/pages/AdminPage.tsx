@@ -601,6 +601,76 @@ export function AdminPage() {
               />
             </div>
 
+            {/* Package Categories & Tier Prices Editor */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 14, marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <strong style={{ fontSize: 13.5 }}>Package Categories &amp; Tier Prices (e.g. Economy, Comfort, Premium)</strong>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingPkg({
+                      ...editingPkg,
+                      ticketTiers: [
+                        ...(editingPkg.ticketTiers || []),
+                        { id: 'tier_' + Date.now(), label: '', description: 'Per person', price: editingPkg.price },
+                      ],
+                    })
+                  }
+                  style={{ border: '1px solid #cbd5e1', background: '#fff', borderRadius: 6, padding: '5px 10px', fontSize: 12, fontWeight: 700 }}
+                >
+                  + Add Category Tier
+                </button>
+              </div>
+              {(editingPkg.ticketTiers || []).map((tier, idx) => (
+                <div
+                  key={tier.id + idx}
+                  style={{ display: 'grid', gridTemplateColumns: '1.3fr 1.3fr 120px 70px', gap: 8, marginBottom: 8, alignItems: 'center' }}
+                >
+                  <input
+                    className="form-control"
+                    placeholder="Category (e.g. Economy / Comfort)"
+                    value={tier.label}
+                    onChange={(e) => {
+                      const next = [...(editingPkg.ticketTiers || [])];
+                      next[idx] = { ...tier, label: e.target.value };
+                      setEditingPkg({ ...editingPkg, ticketTiers: next });
+                    }}
+                  />
+                  <input
+                    className="form-control"
+                    placeholder="Subtitle (e.g. Min 2 people)"
+                    value={tier.description}
+                    onChange={(e) => {
+                      const next = [...(editingPkg.ticketTiers || [])];
+                      next[idx] = { ...tier, description: e.target.value };
+                      setEditingPkg({ ...editingPkg, ticketTiers: next });
+                    }}
+                  />
+                  <input
+                    type="number"
+                    className="form-control"
+                    placeholder="Price ₹"
+                    value={tier.price}
+                    onChange={(e) => {
+                      const next = [...(editingPkg.ticketTiers || [])];
+                      next[idx] = { ...tier, price: Number(e.target.value) };
+                      setEditingPkg({ ...editingPkg, ticketTiers: next });
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = (editingPkg.ticketTiers || []).filter((_, i) => i !== idx);
+                      setEditingPkg({ ...editingPkg, ticketTiers: next });
+                    }}
+                    style={{ border: 'none', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, padding: '8px 6px', fontSize: 11.5 }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+
             <div className="form-field">
               <label>Pick Cover Image from Goa Gallery (or Upload New)</label>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Clock, Heart, MapPin, Star } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Clock, Heart, MapPin, Star } from 'lucide-react';
 import { PackageItem } from '../types/travel';
 import { useWishlist } from '../context/WishlistContext';
 import { useSite } from '../context/SiteContext';
@@ -126,11 +126,11 @@ export function TourCard({ tour }: TourCardProps) {
                 style={{
                   fontSize: 11,
                   fontWeight: 700,
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 6,
-                  padding: '3px 7px',
-                  color: '#334155',
+                  background: 'var(--wtg-sand)',
+                  border: '1px solid var(--wtg-border)',
+                  borderRadius: 8,
+                  padding: '3px 8px',
+                  color: 'var(--wtg-text)',
                 }}
               >
                 {tier.label}: ₹{tier.price.toLocaleString('en-IN')}
@@ -169,7 +169,10 @@ export function TourCard({ tour }: TourCardProps) {
             className="card-cta-dark"
             onClick={() => trackEvent('click', `/tours/${tour.slug}`, tour.title)}
           >
-            {tour.sellable ? 'Book Now' : 'View Details'}
+            <span>{tour.sellable ? 'Book Now' : 'View Details'}</span>
+            <span className="card-cta-arrow">
+              <ArrowUpRight size={13} />
+            </span>
           </Link>
         </div>
       </div>

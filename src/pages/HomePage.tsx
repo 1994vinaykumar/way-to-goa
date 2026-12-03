@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowUpRight,
   Award,
   CheckCircle2,
   Clock,
@@ -20,12 +21,59 @@ import { AudienceTag } from '../types/travel';
 
 type AudienceFilter = 'all' | AudienceTag;
 
+function renderTwoToneTitle(title: string) {
+  const words = title.trim().split(/\s+/);
+  if (words.length < 3) return title;
+  const splitAt = Math.max(1, words.length - 2);
+  return (
+    <>
+      {words.slice(0, splitAt).join(' ')}{' '}
+      <span className="muted-tail">{words.slice(splitAt).join(' ')}</span>
+    </>
+  );
+}
+
+const GOA_MARQUEE_SPOTS = [
+  'Calangute Beach',
+  'Grand Island Reef',
+  'Dudhsagar Falls',
+  'Fontainhas Latin Quarter',
+  'Baga Watersports',
+  'Palolem Cove',
+  'Anjuna Cliffs',
+  'Chapora Fort',
+  'Mandovi Cruises',
+  'Morjim Sunset',
+];
+
 export function HomePage() {
-  const { settings, packages, trackEvent } = useSite();
+  const { settings, packages, media, trackEvent } = useSite();
   const { homepage, contact } = settings;
   const [audience, setAudience] = useState<AudienceFilter>('all');
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showQuoteModal, setShowQuoteModal] = useState(false);
+
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (els.length === 0) return;
+    if (!('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [packages.length, audience]);
 
   const completePackages = useMemo(
     () => packages.filter((p) => p.type === 'complete_package'),
@@ -36,6 +84,10 @@ export function HomePage() {
     () => packages.filter((p) => p.type === 'activity_package'),
     [packages]
   );
+
+  const featuredDrop = completePackages[0] || packages[0] || null;
+  const stickerImg1 = media[1] || homepage.regions[0]?.image || homepage.heroImage;
+  const stickerImg2 = media[4] || homepage.regions[2]?.image || homepage.heroImage;
 
   const filteredExperiences = useMemo(() => {
     const list =
@@ -58,72 +110,163 @@ export function HomePage() {
     <div>
       <Header />
 
-      {/* 1. Customizable Pure-Goa Editorial Hero + Trust Bar */}
+      {/* 1. Peakline-Inspired Framed Goa Hero + Glass Overlays + Trust Bar */}
       <div className="editorial-hero-wrapper">
-        <section className="editorial-hero" aria-label="way2goa Hero">
-          <img
-            src={homepage.heroImage}
-            alt={homepage.heroTitle}
-            className="editorial-hero-bg"
-          />
-          <div className="editorial-hero-scrim" />
-
-          <div className="editorial-hero-content">
-            <div className="editorial-hero-eyebrow">{homepage.eyebrow}</div>
-            <h1 className="editorial-hero-title">{homepage.heroTitle}</h1>
-            <div className="editorial-hero-rule" />
-            <p className="editorial-hero-desc">{homepage.heroSubtitle}</p>
-
-            <div className="editorial-hero-ctas">
-              <Link
-                to="/collections/goa-complete-packages"
-                className="cta-solid-white"
-                onClick={() => trackEvent('click', '/', 'Hero Primary CTA')}
-              >
-                {homepage.ctaPrimaryText}
-              </Link>
-              <button
-                type="button"
-                className="cta-ghost-white"
-                onClick={() => {
-                  trackEvent('click', '/', 'Hero Help Me Pick');
-                  setShowHelpModal(true);
-                }}
-              >
-                <Sparkles size={15} color="var(--wtg-amber)" />
-                <span>{homepage.ctaSecondaryText}</span>
-              </button>
+        <div className="editorial-hero-frame">
+          <section className="editorial-hero" aria-label="way2goa Hero">
+            <img
+              src={homepage.heroImage}
+              alt={homepage.heroTitle}
+              className="editorial-hero-bg"
+            />
+            <div className="editorial-hero-scrim" />
+            <div className="hero-giant-backdrop" aria-hidden="true">
+              PURE GOA
             </div>
 
-            <div className="hero-jump-links">
-              <span>Jump to:</span>
-              <Link to="/collections/goa-complete-packages">Goa Complete Packages</Link>
-              <Link to="/collections/goa-activity-packages">Goa Activity Packages</Link>
-              <Link to="/contact-us">Contact {contact.parentCompany}</Link>
-            </div>
-          </div>
-        </section>
+            <div className="hero-grid-inner">
+              <div className="editorial-hero-content">
+                <div className="editorial-hero-eyebrow">{homepage.eyebrow}</div>
+                <h1 className="editorial-hero-title">{homepage.heroTitle}</h1>
+                <div className="editorial-hero-rule" />
+                <p className="editorial-hero-desc">{homepage.heroSubtitle}</p>
 
-        <div className="hero-trust-bar">
-          {homepage.trustStats.slice(0, 4).map((stat, idx) => (
-            <div key={stat.label + idx} className="trust-stat-item">
-              <div className="trust-stat-icon">{statIcons[idx % statIcons.length]}</div>
-              <div>
-                <div className="trust-stat-num">{stat.value}</div>
-                <div className="trust-stat-lbl">{stat.label}</div>
+                <div className="editorial-hero-ctas">
+                  <Link
+                    to="/collections/goa-complete-packages"
+                    className="cta-pill-peak"
+                    onClick={() => trackEvent('click', '/', 'Hero Primary CTA')}
+                  >
+                    <span>{homepage.ctaPrimaryText}</span>
+                    <span className="cta-circle-arrow">
+                      <ArrowUpRight size={16} />
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="cta-glass-peak"
+                    onClick={() => {
+                      trackEvent('click', '/', 'Hero Help Me Pick');
+                      setShowHelpModal(true);
+                    }}
+                  >
+                    <Sparkles size={15} color="#ffffff" />
+                    <span>{homepage.ctaSecondaryText}</span>
+                  </button>
+                </div>
+
+                <div className="hero-jump-links">
+                  <span>Jump to:</span>
+                  <Link to="/collections/goa-complete-packages">Goa Complete Packages</Link>
+                  <Link to="/collections/goa-activity-packages">Goa Activity Packages</Link>
+                  <Link to="/contact-us">Contact {contact.parentCompany}</Link>
+                </div>
+              </div>
+
+              <div className="hero-glass-stack">
+                {featuredDrop && (
+                  <Link
+                    to={`/tours/${featuredDrop.slug}`}
+                    className="hero-glass-widget"
+                    onClick={() => trackEvent('click', `/tours/${featuredDrop.slug}`, 'Hero Featured Drop')}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#e2e8f0' }}>
+                        FEATURED GOA DROP
+                      </span>
+                      <ArrowUpRight size={15} color="#ffffff" />
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: 15.5, lineHeight: 1.25, marginBottom: 4 }}>
+                      {featuredDrop.title}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'rgba(241, 245, 249, 0.85)', display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{featuredDrop.duration}</span>
+                      <strong style={{ color: '#ffffff' }}>From ₹{featuredDrop.price.toLocaleString('en-IN')}</strong>
+                    </div>
+                  </Link>
+                )}
+
+                <div className="hero-glass-widget delayed">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ fontSize: 24, fontWeight: 900, letterSpacing: '-0.03em' }}>4.9/5</div>
+                    <div style={{ fontSize: 12, lineHeight: 1.35, color: 'rgba(241, 245, 249, 0.9)' }}>
+                      <div style={{ fontWeight: 700, color: '#ffffff' }}>Verified Goa Guests</div>
+                      <div>100% Pure Goa · Razorpay</div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          ))}
+          </section>
+
+          <div className="hero-trust-bar">
+            {homepage.trustStats.slice(0, 4).map((stat, idx) => (
+              <div key={stat.label + idx} className="trust-stat-item">
+                <div className="trust-stat-icon">{statIcons[idx % statIcons.length]}</div>
+                <div>
+                  <div className="trust-stat-num">{stat.value}</div>
+                  <div className="trust-stat-lbl">{stat.label}</div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* 2. Dynamic Packages & Activities Showcase */}
+      {/* Peakline Midnight Ticker Strip */}
+      <div style={{ background: 'var(--wtg-sand)', paddingTop: 4, paddingBottom: 14 }}>
+        <div className="peakline-marquee-wrap">
+          <div className="peakline-marquee-pill" aria-label="Popular Goa destinations">
+            <div className="peakline-marquee-track">
+              {[...GOA_MARQUEE_SPOTS, ...GOA_MARQUEE_SPOTS].map((spot, i) => (
+                <span key={spot + i} className="peakline-marquee-item">
+                  <span>{spot}</span>
+                  <span className="peakline-marquee-sep">▲</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Dynamic Packages & Activities Showcase + Manifesto Strip */}
       <section className="section-wrap white">
         <div className="container">
-          <div className="section-head-center">
-            <div className="section-eyebrow">100% PURE GOA</div>
-            <h2 className="section-title">Explore Goa Your Way</h2>
-            <p className="section-serif-sub">
+          <div className="peakline-manifesto-grid" data-reveal>
+            <div className="peakline-stat-ring">
+              <div style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--wtg-heading)' }}>
+                100%
+              </div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--wtg-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                Pure Goa Specialists
+              </div>
+            </div>
+            <div>
+              <div className="section-eyebrow">
+                <span className="section-eyebrow-dot" />
+                <span>(01) BUILT FOR UNFORGETTABLE COASTAL ESCAPES</span>
+              </div>
+              <p className="peakline-manifesto-text">
+                Curated for <strong>sunlit coastlines</strong>{' '}
+                <span className="tilted-sticker">
+                  <img src={stickerImg1} alt="" loading="lazy" />
+                </span>
+                <strong>handpicked Goa stays</strong> and direct{' '}
+                <span className="tilted-sticker alt">
+                  <img src={stickerImg2} alt="" loading="lazy" />
+                </span>{' '}
+                <strong>verified adventure crews</strong>—all bookable with instant Razorpay confidence.
+              </p>
+            </div>
+          </div>
+
+          <div className="section-head-center" data-reveal>
+            <div className="section-eyebrow">
+              <span className="section-eyebrow-dot" />
+              <span>(02) 100% PURE GOA</span>
+            </div>
+            <h2 className="section-title">{renderTwoToneTitle('Explore Goa Your Way.')}</h2>
+            <p className="section-serif-sub" style={{ margin: '0 auto' }}>
               Every package and activity is curated exclusively for Goa and bookable online.
             </p>
           </div>
@@ -199,17 +342,20 @@ export function HomePage() {
       {completePackages.length > 0 && (
         <section className="section-wrap sand">
           <div className="container">
-            <div className="section-head-row">
+            <div className="section-head-row" data-reveal>
               <div>
-                <div className="section-eyebrow">{homepage.packagesSectionEyebrow}</div>
-                <h2 className="section-title">{homepage.packagesSectionTitle}</h2>
+                <div className="section-eyebrow">
+                  <span className="section-eyebrow-dot" />
+                  <span>(03) {homepage.packagesSectionEyebrow}</span>
+                </div>
+                <h2 className="section-title">{renderTwoToneTitle(homepage.packagesSectionTitle)}</h2>
                 <p className="section-serif-sub">{homepage.packagesSectionSubtitle}</p>
               </div>
               <Link to="/collections/goa-complete-packages" className="outline-pill-link">
                 All Complete Packages →
               </Link>
             </div>
-            <div className="cards-grid-3">
+            <div className="cards-grid-3" data-reveal>
               {completePackages.slice(0, 3).map((tour) => (
                 <TourCard key={tour.id} tour={tour} />
               ))}
@@ -222,17 +368,20 @@ export function HomePage() {
       {activityPackages.length > 0 && (
         <section className="section-wrap white">
           <div className="container">
-            <div className="section-head-row">
+            <div className="section-head-row" data-reveal>
               <div>
-                <div className="section-eyebrow">{homepage.activitiesSectionEyebrow}</div>
-                <h2 className="section-title">{homepage.activitiesSectionTitle}</h2>
+                <div className="section-eyebrow">
+                  <span className="section-eyebrow-dot" />
+                  <span>(04) {homepage.activitiesSectionEyebrow}</span>
+                </div>
+                <h2 className="section-title">{renderTwoToneTitle(homepage.activitiesSectionTitle)}</h2>
                 <p className="section-serif-sub">{homepage.activitiesSectionSubtitle}</p>
               </div>
               <Link to="/collections/goa-activity-packages" className="outline-pill-link">
                 All Activity Packages →
               </Link>
             </div>
-            <div className="cards-grid-3">
+            <div className="cards-grid-3" data-reveal>
               {activityPackages.slice(0, 3).map((tour) => (
                 <TourCard key={tour.id} tour={tour} />
               ))}
@@ -244,10 +393,13 @@ export function HomePage() {
       {/* 5. Pure Goa Regions Showcase */}
       <section className="section-wrap sand">
         <div className="container">
-          <div className="section-head-row">
+          <div className="section-head-row" data-reveal>
             <div>
-              <div className="section-eyebrow">PURE GOA REGIONS</div>
-              <h2 className="section-title">{homepage.regionsTitle}</h2>
+              <div className="section-eyebrow">
+                <span className="section-eyebrow-dot" />
+                <span>(05) PURE GOA REGIONS</span>
+              </div>
+              <h2 className="section-title">{renderTwoToneTitle(homepage.regionsTitle)}</h2>
               <p className="section-serif-sub">{homepage.regionsSubtitle}</p>
             </div>
             <Link to="/collections/goa-activity-packages" className="outline-pill-link">
@@ -255,7 +407,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="region-grid">
+          <div className="region-grid" data-reveal>
             {homepage.regions.map((rc) => {
               const regionCount = packages.filter((p) => p.region === rc.filterRegion).length;
               return (
@@ -291,14 +443,17 @@ export function HomePage() {
       {/* 6. About & Why Book With way2goa */}
       <section className="section-wrap white">
         <div className="container">
-          <div className="section-head-center">
-            <div className="section-eyebrow">BY {contact.parentCompany.toUpperCase()}</div>
-            <h2 className="section-title">{homepage.aboutHeadline}</h2>
+          <div className="section-head-center" data-reveal>
+            <div className="section-eyebrow">
+              <span className="section-eyebrow-dot" />
+              <span>(06) BY {contact.parentCompany.toUpperCase()}</span>
+            </div>
+            <h2 className="section-title">{renderTwoToneTitle(homepage.aboutHeadline)}</h2>
             <p style={{ color: 'var(--wtg-muted)', fontSize: 15.5 }}>{homepage.aboutBody}</p>
           </div>
 
-          <div className="why-grid">
-            <div className="why-card">
+          <div className="why-grid" data-reveal>
+            <div className="why-card cobalt-bento">
               <div className="why-icon">
                 <CheckCircle2 size={22} />
               </div>

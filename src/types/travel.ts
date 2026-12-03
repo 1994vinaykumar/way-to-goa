@@ -102,12 +102,14 @@ export interface HomepageSettings {
 
 export type ThemeHeaderTone = 'dark' | 'light' | 'primary';
 export type ThemeHeadingFont =
+  | 'Inter'
+  | 'DM Sans'
   | 'Plus Jakarta Sans'
   | 'Outfit'
   | 'Playfair Display'
   | 'Cormorant Garamond'
   | 'Space Grotesk';
-export type ThemeBodyFont = 'Plus Jakarta Sans' | 'Outfit' | 'Space Grotesk';
+export type ThemeBodyFont = 'Inter' | 'DM Sans' | 'Plus Jakarta Sans' | 'Outfit' | 'Space Grotesk';
 export type ThemeRadiusStyle = 'sharp' | 'balanced' | 'rounded' | 'pill';
 export type ThemeCardStyle = 'clean' | 'elevated' | 'bordered' | 'glass';
 

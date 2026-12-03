@@ -1842,11 +1842,13 @@ export function AdminPage() {
                     <label>Heading Font Personality</label>
                     <select
                       className="form-control"
-                      value={t.headingFont || 'Outfit'}
+                      value={t.headingFont || 'Inter'}
                       onChange={(e) =>
                         updateTheme({ headingFont: e.target.value as ThemeHeadingFont })
                       }
                     >
+                      <option value="Inter">Inter (Peakline Swiss Neo-Grotesque)</option>
+                      <option value="DM Sans">DM Sans (Clean Contemporary)</option>
                       <option value="Outfit">Outfit (Breezy Coastal Modern)</option>
                       <option value="Plus Jakarta Sans">Plus Jakarta Sans (Clean Editorial)</option>
                       <option value="Playfair Display">Playfair Display (Luxury Magazine Serif)</option>
@@ -1859,11 +1861,13 @@ export function AdminPage() {
                     <label>Body Font</label>
                     <select
                       className="form-control"
-                      value={t.bodyFont || 'Plus Jakarta Sans'}
+                      value={t.bodyFont || 'DM Sans'}
                       onChange={(e) =>
                         updateTheme({ bodyFont: e.target.value as ThemeBodyFont })
                       }
                     >
+                      <option value="DM Sans">DM Sans (Peakline UI)</option>
+                      <option value="Inter">Inter</option>
                       <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
                       <option value="Outfit">Outfit</option>
                       <option value="Space Grotesk">Space Grotesk</option>

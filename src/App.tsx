@@ -4,6 +4,7 @@ import { SiteProvider, useSite } from './context/SiteContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { FloatingWidgets } from './components/FloatingWidgets';
 import { HomePage } from './pages/HomePage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { CollectionPage } from './pages/CollectionPage';
 import { TourDetailPage } from './pages/TourDetailPage';
 import { BookingPage } from './pages/BookingPage';
@@ -54,7 +55,7 @@ function AppRoutes() {
         <Route path="/cancellation-policy" element={<CancellationPage />} />
         <Route path="/service-delivery" element={<ServiceDeliveryPage />} />
         <Route path="/disclaimer" element={<DisclaimerPage />} />
-        <Route path="*" element={<HomePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       {!isAdmin && <FloatingWidgets />}
     </>

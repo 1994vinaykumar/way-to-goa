@@ -111,6 +111,15 @@ export function Footer() {
             <Link to="/disclaimer">Disclaimer</Link>
           </div>
         </div>
+
+        <div className="footer-monumental-wrap" aria-hidden="true">
+          <div className="footer-monumental-brand">
+            {contact.brandName.toUpperCase()}
+          </div>
+          <div className="footer-monumental-sticker">
+            <img src={homepage.heroImage} alt="" loading="lazy" />
+          </div>
+        </div>
       </div>
     </footer>
   );

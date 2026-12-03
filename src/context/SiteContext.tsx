@@ -119,7 +119,10 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     } as const;
     const cardShadow = shadowMap[theme.cardStyle || 'clean'] || shadowMap.clean;
 
-    const heroRgb = theme.heroTint || hexToRgbString(footerIsDark ? resolvedFooterBg : theme.primary, '11, 15, 20');
+    const heroRgb =
+      theme.presetId !== 'custom' && theme.heroTint
+        ? theme.heroTint
+        : hexToRgbString(theme.primary || resolvedFooterBg, '23, 59, 143');
     const accentRgb = hexToRgbString(theme.accent, '217, 155, 38');
 
     root.style.setProperty('--wtg-dark', theme.primary);
@@ -133,9 +136,12 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--wtg-surface', theme.surface);
     root.style.setProperty('--wtg-text', theme.text);
     root.style.setProperty('--wtg-heading', isDark ? '#f8fafc' : theme.text);
+    root.style.setProperty('--wtg-heading-muted', isDark ? '#94a3b8' : '#8e98a8');
     root.style.setProperty('--wtg-muted', theme.muted || (isDark ? '#94a3b8' : '#5f6b7a'));
     root.style.setProperty('--wtg-border', theme.border || (isDark ? '#253247' : '#e7e5e0'));
-    root.style.setProperty('--wtg-soft-tint', isDark ? `rgba(${accentRgb}, 0.14)` : `rgba(${accentRgb}, 0.12)`);
+    root.style.setProperty('--wtg-soft-tint', isDark ? `rgba(${accentRgb}, 0.16)` : `rgba(${accentRgb}, 0.1)`);
+    root.style.setProperty('--wtg-accent-rgb', accentRgb);
+    root.style.setProperty('--wtg-primary-rgb', hexToRgbString(theme.primary, '35, 84, 209'));
 
     // Header & Dropdown tokens
     root.style.setProperty('--wtg-header-bg', resolvedHeaderBg);
@@ -183,7 +189,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         if (ct.includes('application/json')) {
           const data = await res.json();
           if (data.ok) {
-            setSettings(data.settings);
+            setSettings(withBrand(data.settings));
             setPackages(Array.isArray(data.packages) ? data.packages : []);
             if (Array.isArray(data.media) && data.media.length > 0) {
               setMedia(data.media);
@@ -218,7 +224,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
               allPackagesSellable: Boolean(pay.allPackagesSellable),
             },
           };
-          setSettings(nextPublic);
+          setSettings(withBrand(nextPublic));
           applyThemeToDom(nextPublic.theme);
         }
         if (Array.isArray(parsed.packages)) {
@@ -264,6 +270,13 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       {children}
     </SiteContext.Provider>
   );
+}
+
+// BRAND RULE: the brand is always "way2goa" (all lowercase, digit 2). Saved settings can't override it.
+export const BRAND_NAME = 'way2goa';
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withBrand<T extends { contact?: any }>(s: T): T {
+  return s?.contact ? { ...s, contact: { ...s.contact, brandName: BRAND_NAME } } : s;
 }
 
 export function useSite() {

@@ -154,26 +154,26 @@ function defaultStore(): array {
                 'footerTagline' => 'Pure Goa complete holidays & activity packages — a subsidiary of Game of Trips (gameoftrips.in).',
             ],
             'theme' => [
-                'presetId' => 'sun-kissed-resort',
-                'vibeName' => 'Sun-Kissed Coastal Resort',
-                'vibeTagline' => 'Airy sunlit ocean luxury',
-                'primary' => '#0e7490',
-                'accent' => '#f97316',
-                'secondary' => '#0284c7',
-                'background' => '#f3f9fc',
+                'presetId' => 'peakline-coastal',
+                'vibeName' => 'Peakline Cobalt & Glacier',
+                'vibeTagline' => 'Swiss alpine-grade coastal precision',
+                'primary' => '#2354d1',
+                'accent' => '#2558d9',
+                'secondary' => '#173b8f',
+                'background' => '#eef2f6',
                 'sectionAlt' => '#ffffff',
                 'surface' => '#ffffff',
-                'text' => '#0f293a',
-                'muted' => '#527082',
-                'border' => '#dbeaf1',
-                'headerBg' => '#ffffff',
-                'footerBg' => '#083344',
-                'heroTint' => '8, 51, 68',
+                'text' => '#0c1322',
+                'muted' => '#5b6577',
+                'border' => '#dde5ef',
+                'headerBg' => '#eef2f6',
+                'footerBg' => '#0a1220',
+                'heroTint' => '23, 59, 143',
                 'headerTone' => 'light',
                 'isDark' => false,
-                'headingFont' => 'Outfit',
-                'bodyFont' => 'Outfit',
-                'radiusStyle' => 'rounded',
+                'headingFont' => 'Inter',
+                'bodyFont' => 'DM Sans',
+                'radiusStyle' => 'pill',
                 'cardStyle' => 'elevated',
             ],
             'contact' => [
@@ -1012,10 +1012,10 @@ if ($action === 'save_settings' && $method === 'POST') {
         if (isset($incomingTheme['isDark'])) {
             $cleanTheme['isDark'] = (bool)$incomingTheme['isDark'];
         }
-        if (isset($incomingTheme['headingFont']) && in_array($incomingTheme['headingFont'], ['Plus Jakarta Sans', 'Outfit', 'Playfair Display', 'Cormorant Garamond', 'Space Grotesk'], true)) {
+        if (isset($incomingTheme['headingFont']) && in_array($incomingTheme['headingFont'], ['Inter', 'DM Sans', 'Plus Jakarta Sans', 'Outfit', 'Playfair Display', 'Cormorant Garamond', 'Space Grotesk'], true)) {
             $cleanTheme['headingFont'] = $incomingTheme['headingFont'];
         }
-        if (isset($incomingTheme['bodyFont']) && in_array($incomingTheme['bodyFont'], ['Plus Jakarta Sans', 'Outfit', 'Space Grotesk'], true)) {
+        if (isset($incomingTheme['bodyFont']) && in_array($incomingTheme['bodyFont'], ['Inter', 'DM Sans', 'Plus Jakarta Sans', 'Outfit', 'Space Grotesk'], true)) {
             $cleanTheme['bodyFont'] = $incomingTheme['bodyFont'];
         }
         if (isset($incomingTheme['radiusStyle']) && in_array($incomingTheme['radiusStyle'], ['sharp', 'balanced', 'rounded', 'pill'], true)) {

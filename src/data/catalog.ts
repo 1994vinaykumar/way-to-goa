@@ -37,10 +37,38 @@ export const GOA_GALLERY_IMAGES: string[] = [
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
+    id: 'peakline-coastal',
+    name: '1. Peakline Cobalt & Glacier',
+    vibeBadge: 'Flagship Dribbble Vibe · Pill',
+    description: 'Glacial ice-mist canvas (#EEF2F6), electric cobalt blue (#2354D1), midnight navy accents (#0A1324) & Swiss neo-grotesque typography.',
+    theme: {
+      vibeName: 'Peakline Cobalt & Glacier',
+      vibeTagline: 'Swiss alpine-grade coastal precision',
+      primary: '#2354d1',
+      accent: '#2558d9',
+      secondary: '#173b8f',
+      background: '#eef2f6',
+      sectionAlt: '#ffffff',
+      surface: '#ffffff',
+      text: '#0c1322',
+      muted: '#5b6577',
+      border: '#dde5ef',
+      headerBg: '#eef2f6',
+      footerBg: '#0a1220',
+      heroTint: '23, 59, 143',
+      headerTone: 'light',
+      isDark: false,
+      headingFont: 'Inter',
+      bodyFont: 'DM Sans',
+      radiusStyle: 'pill',
+      cardStyle: 'elevated',
+    },
+  },
+  {
     id: 'sun-kissed-resort',
-    name: '1. Sun-Kissed Coastal Resort',
-    vibeBadge: 'Bright White Header · Breeze',
-    description: 'Airy sunlit white navbar, cerulean ocean buttons, coral highlights & soft resort curves.',
+    name: '2. Sun-Kissed Coastal Resort',
+    vibeBadge: 'White Header · Coral',
+    description: 'Airy sunlit white navbar, cerulean ocean buttons, sunset coral highlights & soft resort curves.',
     theme: {
       vibeName: 'Sun-Kissed Coastal Resort',
       vibeTagline: 'Airy sunlit ocean luxury',
@@ -66,7 +94,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'arabian-sea-azure',
-    name: '2. Arabian Sea Yacht Club',
+    name: '3. Arabian Sea Yacht Club',
     vibeBadge: 'Navy · Coral · Glass',
     description: 'Crisp nautical navy header, sunset coral CTAs & glossy ice-blue coastal sections.',
     theme: {
@@ -94,7 +122,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'fontainhas-terracotta',
-    name: '3. Fontainhas Heritage Villa',
+    name: '4. Fontainhas Heritage Villa',
     vibeBadge: 'Warm Terracotta · Serif',
     description: 'Old-Goa Portuguese terracotta header, warm cashew cream canvas & classic editorial serif type.',
     theme: {
@@ -122,7 +150,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'panaji-pearl-minimal',
-    name: '4. Mediterranean White Minimal',
+    name: '5. Mediterranean White Minimal',
     vibeBadge: 'Clean White · Sharp Chic',
     description: 'Pure boutique white navigation, teal-jade accents, sharp framed cards & editorial luxury.',
     theme: {
@@ -150,7 +178,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'palolem-midnight-dark',
-    name: '5. Palolem Midnight Dark Mode',
+    name: '6. Palolem Midnight Dark Mode',
     vibeBadge: 'Full Dark · Liquid Gold',
     description: 'True dark beach-lounge experience with charcoal velvet cards, golden champagne & electric aqua.',
     theme: {
@@ -178,7 +206,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'tropical-palm-emerald',
-    name: '6. Dudhsagar Palm Forest',
+    name: '7. Dudhsagar Palm Forest',
     vibeBadge: 'Deep Jungle · Citrus',
     description: 'Botanical rainforest emerald header, soft mint-mist sections & warm marigold callouts.',
     theme: {
@@ -206,7 +234,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'baga-carnival-coral',
-    name: '7. Baga Carnival Sunset Pop',
+    name: '8. Baga Carnival Sunset Pop',
     vibeBadge: 'Energetic · Pill Vibe',
     description: 'Vibrant magenta-rose sunset header, sunny mango buttons, rounded pills & bold Space Grotesk type.',
     theme: {
@@ -234,7 +262,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'luxury-champagne',
-    name: '8. Five-Star Champagne Ivory',
+    name: '9. Five-Star Champagne Ivory',
     vibeBadge: '5-Star Resort · Classic Serif',
     description: 'Espresso-stone sophistication paired with brushed 24K champagne gold and ivory silk cards.',
     theme: {
@@ -262,7 +290,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'anjuna-twilight-dark',
-    name: '9. Anjuna Neon Twilight Dark',
+    name: '10. Anjuna Neon Twilight Dark',
     vibeBadge: 'Dark Violet · Party Cruise',
     description: 'After-dark rave & yacht party aesthetic with deep ultraviolet surfaces, neon violet & bright gold.',
     theme: {
@@ -290,7 +318,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
   {
     id: 'boho-sand-linen',
-    name: '10. Morjim Driftwood & Linen',
+    name: '11. Morjim Driftwood & Linen',
     vibeBadge: 'Light Sand · Boho Club',
     description: 'Sun-bleached Morjim sand header, driftwood bronze buttons & calm olive botanical warmth.',
     theme: {
@@ -314,34 +342,6 @@ export const THEME_PRESETS: ThemePreset[] = [
       bodyFont: 'Outfit',
       radiusStyle: 'rounded',
       cardStyle: 'clean',
-    },
-  },
-  {
-    id: 'sapphire-ocean-breeze',
-    name: '11. Calangute Sapphire Surf',
-    vibeBadge: 'Cobalt Surf · Crisp Aqua',
-    description: 'Bold royal-cobalt watersports energy, sunlit sky surfaces & super clean card elevation.',
-    theme: {
-      vibeName: 'Calangute Sapphire Surf',
-      vibeTagline: 'Crisp ocean-sport vitality',
-      primary: '#1e40af',
-      accent: '#f59e0b',
-      secondary: '#0284c7',
-      background: '#f0f6ff',
-      sectionAlt: '#ffffff',
-      surface: '#ffffff',
-      text: '#0f172a',
-      muted: '#475569',
-      border: '#dbeafe',
-      headerBg: '#1d4ed8',
-      footerBg: '#0f256e',
-      heroTint: '15, 37, 110',
-      headerTone: 'primary',
-      isDark: false,
-      headingFont: 'Outfit',
-      bodyFont: 'Plus Jakarta Sans',
-      radiusStyle: 'pill',
-      cardStyle: 'elevated',
     },
   },
   {
@@ -436,7 +436,7 @@ export const DEFAULT_FULL_SETTINGS: FullSiteSettings = {
     footerTagline: 'Pure Goa complete holidays & activity packages powered by Game of Trips.',
   },
   theme: {
-    presetId: 'sun-kissed-resort',
+    presetId: 'peakline-coastal',
     ...THEME_PRESETS[0].theme,
   },
   contact: {
